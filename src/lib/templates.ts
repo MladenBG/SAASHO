@@ -1,0 +1,1359 @@
+export interface BuilderInput {
+  name: string;
+  niche: 'hairdresser' | 'car_dealership' | 'restaurant' | 'blog';
+  accentColor: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  contactEmail: string;
+  contactPhone: string;
+  address: string;
+  featuresJson: string; // JSON array of features/services/products
+}
+
+export interface GeneratedSite {
+  html: string;
+  css: string;
+  js: string;
+}
+
+export function generateNicheSite(input: BuilderInput): GeneratedSite {
+  let parentUrl = '';
+  if (typeof window !== 'undefined') {
+    parentUrl = window.location.origin;
+  }
+  let features: string[] = [];
+  try {
+    features = JSON.parse(input.featuresJson);
+  } catch (e) {
+    if (input.niche === 'hairdresser') {
+      features = ['Modern Haircuts', 'Premium Coloring', 'Beard Grooming', 'Bridal Styling'];
+    } else if (input.niche === 'car_dealership') {
+      features = ['Pre-Owned Luxury Cars', 'Certified Pre-Owned', 'Flexible Financing', 'Trade-In Service'];
+    } else if (input.niche === 'restaurant') {
+      features = ['Gourmet Pizzas', 'Handcrafted Pastas', 'Authentic Desserts', 'Exquisite Wine List'];
+    } else {
+      features = ['Web Development Tips', 'Next.js Tutorials', 'UI/UX Best Practices', 'Database Guides'];
+    }
+  }
+
+  const primaryColor = input.accentColor || '#8b5cf6';
+
+  // Niche-specific styling variables
+  let bg = '#ffffff';
+  let light = '#f9fafb';
+  let cardBg = '#ffffff';
+  let text = '#1f2937';
+  let grey = '#6b7280';
+  let border = '#e5e7eb';
+  let navbarBg = 'rgba(255, 255, 255, 0.95)';
+  let navbarBorder = 'rgba(0, 0, 0, 0.05)';
+  let dark = '#0f1015';
+
+  if (input.niche === 'blog') { // Tech Blog (Sleek Space Dark)
+    bg = '#090a10';
+    light = '#0f111f';
+    cardBg = '#14172a';
+    text = '#f1f5f9';
+    grey = '#94a3b8';
+    border = 'rgba(255, 255, 255, 0.08)';
+    navbarBg = 'rgba(9, 10, 16, 0.9)';
+    navbarBorder = 'rgba(255, 255, 255, 0.08)';
+    dark = '#f8fafc';
+  } else if (input.niche === 'car_dealership') { // Car Dealership (Metallic Carbon Dark)
+    bg = '#08090d';
+    light = '#0e1017';
+    cardBg = '#131622';
+    text = '#f3f4f6';
+    grey = '#9ca3af';
+    border = 'rgba(255, 255, 255, 0.06)';
+    navbarBg = 'rgba(8, 9, 13, 0.9)';
+    navbarBorder = 'rgba(255, 255, 255, 0.06)';
+    dark = '#f9fafb';
+  } else if (input.niche === 'hairdresser') { // Hair Salon (Premium Royal Dark)
+    bg = '#0b0a0e';
+    light = '#121017';
+    cardBg = '#18151f';
+    text = '#fdfbf7';
+    grey = '#a7a1b0';
+    border = 'rgba(255, 255, 255, 0.05)';
+    navbarBg = 'rgba(11, 10, 14, 0.9)';
+    navbarBorder = 'rgba(255, 255, 255, 0.05)';
+    dark = '#ffffff';
+  } else if (input.niche === 'restaurant') { // Restaurant (Gourmet Charcoal Dark)
+    bg = '#0b0908';
+    light = '#120f0e';
+    cardBg = '#181413';
+    text = '#f9f6f0';
+    grey = '#a89f98';
+    border = 'rgba(255, 255, 255, 0.05)';
+    navbarBg = 'rgba(11, 9, 8, 0.9)';
+    navbarBorder = 'rgba(255, 255, 255, 0.05)';
+    dark = '#ffffff';
+  }
+
+  // Determine CTA text based on niche
+  let ctaText = 'Get In Touch';
+  if (input.niche === 'hairdresser') ctaText = 'Book Now';
+  else if (input.niche === 'car_dealership') ctaText = 'Browse Fleet';
+  else if (input.niche === 'restaurant') ctaText = 'Reserve Table';
+  else if (input.niche === 'blog') ctaText = 'Subscribe';
+
+  const commonHeader = `
+  <header class="navbar">
+    <div class="container navbar-container">
+      <a href="#" class="brand-logo">${input.name}</a>
+      <nav class="nav-links" id="navLinks">
+        <a href="#hero">Home</a>
+        <a href="#services">Services</a>
+        <a href="#about">About Us</a>
+        <a href="#contact">Contact</a>
+        <a href="#contact" class="nav-cta-mobile btn btn-primary">${ctaText}</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="#contact" class="btn btn-sm btn-primary nav-cta">${ctaText}</a>
+        <button class="mobile-toggle" id="menuToggle" aria-label="Toggle Menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+  `;
+
+  const commonFooter = `
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <h3>${input.name}</h3>
+        <p>${input.heroSubtitle}</p>
+      </div>
+      <div class="footer-col">
+        <h4>Quick Links</h4>
+        <ul class="footer-links">
+          <li><a href="#hero">Home</a></li>
+          <li><a href="#services">Services</a></li>
+          <li><a href="#about">About Us</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Contact Information</h4>
+        <p><strong>Phone:</strong> ${input.contactPhone}</p>
+        <p><strong>Email:</strong> ${input.contactEmail}</p>
+        <p><strong>Address:</strong> ${input.address}</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; ${new Date().getFullYear()} ${input.name}. Powered by WebCraft Builder.</p>
+    </div>
+  </footer>
+  `;
+
+  // Dynamic Support Chat Widget UI (HTML, CSS injects, and Script hooks)
+  const chatWidgetHtml = `
+  <!-- Whitelabel Support Chat Widget -->
+  <div id="support-chat-widget" class="chat-widget-closed">
+    <!-- Bubble Toggle Button -->
+    <button id="chat-bubble-btn" class="chat-bubble shadow" style="background: ${primaryColor};">
+      <span class="chat-icon">💬</span>
+      <span class="chat-bubble-text">Chat with Us</span>
+    </button>
+
+    <!-- Chat Box Content Window -->
+    <div id="chat-window-box" class="chat-window shadow">
+      <div class="chat-header" style="background: ${primaryColor};">
+        <div class="chat-header-info">
+          <span class="chat-status-dot"></span>
+          <div>
+            <h4>Live Support</h4>
+            <p>Our team replies in minutes</p>
+          </div>
+        </div>
+        <button id="close-chat-btn" class="close-chat">&times;</button>
+      </div>
+
+      <div id="chat-body-messages" class="chat-body">
+        <div class="chat-msg system">
+          <p>Hello! Welcome to ${input.name}. How can we assist you today?</p>
+          <span class="chat-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+        </div>
+      </div>
+
+      <form id="chat-input-form" class="chat-footer">
+        <input type="text" id="chat-message-input" placeholder="Type a message..." required autocomplete="off" />
+        <button type="submit" style="background: ${primaryColor};">Send</button>
+      </form>
+    </div>
+  </div>
+  `;
+
+  const chatWidgetCss = `
+/* Floating Support Chat Widget Styles */
+#support-chat-widget {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  z-index: 9999;
+  font-family: 'Outfit', sans-serif;
+}
+
+.chat-bubble {
+  border: none;
+  color: white;
+  padding: 14px 22px;
+  border-radius: 50px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.chat-bubble:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+}
+
+.chat-window {
+  display: none;
+  flex-direction: column;
+  width: 360px;
+  height: 480px;
+  background: var(--card-bg);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+#support-chat-widget.chat-widget-open .chat-bubble {
+  display: none;
+}
+
+#support-chat-widget.chat-widget-open .chat-window {
+  display: flex;
+}
+
+.chat-header {
+  color: white;
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.chat-header-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat-status-dot {
+  width: 8px;
+  height: 8px;
+  background: #10b981;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #10b981;
+}
+
+.chat-header h4 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.chat-header p {
+  font-size: 11px;
+  margin: 2px 0 0;
+  opacity: 0.8;
+}
+
+.close-chat {
+  background: transparent;
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.close-chat:hover {
+  opacity: 1;
+}
+
+.chat-body {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg);
+}
+
+.chat-msg {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  position: relative;
+}
+
+.chat-msg.system {
+  background: var(--light);
+  color: var(--text);
+  align-self: flex-start;
+  border-bottom-left-radius: 2px;
+}
+
+.chat-msg.client {
+  background: var(--primary);
+  color: white;
+  align-self: flex-end;
+  border-bottom-right-radius: 2px;
+}
+
+.chat-msg.admin {
+  background: var(--dark);
+  color: white;
+  align-self: flex-start;
+  border-bottom-left-radius: 2px;
+}
+
+.chat-time {
+  display: block;
+  font-size: 10px;
+  color: var(--grey);
+  margin-top: 4px;
+  text-align: right;
+}
+
+.chat-msg.client .chat-time {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.chat-footer {
+  display: flex;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+  background: var(--card-bg);
+}
+
+.chat-footer input {
+  flex: 1;
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  border-radius: 50px;
+  outline: none;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.chat-footer input:focus {
+  border-color: var(--primary);
+}
+
+.chat-footer button {
+  border: none;
+  color: white;
+  padding: 0 18px;
+  border-radius: 50px;
+  margin-left: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .chat-window {
+    width: calc(100vw - 40px);
+    height: 400px;
+    bottom: 20px;
+    right: 20px;
+  }
+}
+  `;
+
+  const chatWidgetScript = `
+// Whitelabel Support Chat Polling Integration Client Script
+(function() {
+  const parentUrl = '${parentUrl}';
+  const widget = document.getElementById('support-chat-widget');
+  const bubble = document.getElementById('chat-bubble-btn');
+  const closeBtn = document.getElementById('close-chat-btn');
+  const chatForm = document.getElementById('chat-input-form');
+  const chatInput = document.getElementById('chat-message-input');
+  const chatBody = document.getElementById('chat-body-messages');
+
+  if (!widget || !bubble || !closeBtn || !chatForm || !chatInput || !chatBody) return;
+
+  // Generate unique visitor session token
+  let sessionId = localStorage.getItem('support_chat_session_id');
+  if (!sessionId) {
+    sessionId = 'visitor_' + Math.random().toString(36).substring(2, 11);
+    localStorage.setItem('support_chat_session_id', sessionId);
+  }
+
+  // Open & Close Toggles
+  bubble.addEventListener('click', () => {
+    widget.classList.add('chat-widget-open');
+    chatInput.focus();
+    loadChatHistory();
+  });
+
+  closeBtn.addEventListener('click', () => {
+    widget.classList.remove('chat-widget-open');
+  });
+
+  // Pull Thread History from Server API
+  async function loadChatHistory() {
+    try {
+      const res = await fetch(parentUrl + '/api/chat?session_id=' + sessionId);
+      const data = await res.json();
+      if (data.success && data.messages.length > 0) {
+        // Clear body except original greeting
+        const greeting = chatBody.firstElementChild;
+        chatBody.innerHTML = '';
+        chatBody.appendChild(greeting);
+
+        data.messages.forEach(msg => {
+          appendMessage(msg.message, msg.sender, new Date(msg.created_at));
+        });
+        scrollToBottom();
+      }
+    } catch (e) {
+      console.warn('Unable to query live chat support thread.', e);
+    }
+  }
+
+  // Poll for replies every 3 seconds when chat is open
+  setInterval(() => {
+    if (widget.classList.contains('chat-widget-open')) {
+      loadChatHistory();
+    }
+  }, 3000);
+
+  // Send Chat message
+  chatForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = chatInput.value.trim();
+    if (!text) return;
+
+    chatInput.value = '';
+    // Optimistic append
+    appendMessage(text, 'client', new Date());
+    scrollToBottom();
+
+    try {
+      await fetch(parentUrl + '/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: sessionId,
+          sender: 'client',
+          message: text
+        })
+      });
+    } catch (err) {
+      console.error('Chat post failed:', err);
+    }
+  });
+
+  function appendMessage(text, sender, date) {
+    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + sender;
+    div.innerHTML = '<p>' + escapeHtml(text) + '</p><span class="chat-time">' + timeStr + '</span>';
+    chatBody.appendChild(div);
+  }
+
+  function scrollToBottom() {
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }
+
+  function escapeHtml(string) {
+    return String(string).replace(/[&<>"']/g, function(s) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s];
+    });
+  }
+})();
+  `;
+
+  // NICHE HTML CONTENT
+  let nicheBody = '';
+
+  if (input.niche === 'hairdresser') {
+    nicheBody = `
+    <!-- Hero Section -->
+    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(15,15,20,0.95), rgba(15,15,20,0.8)), url('https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=1200&auto=format&fit=crop');">
+      <div class="container hero-content">
+        <span class="badge">Professional Salon</span>
+        <h1>${input.heroTitle}</h1>
+        <p>${input.heroSubtitle}</p>
+        <div class="hero-actions">
+          <a href="#contact" class="btn btn-primary">Book Now</a>
+          <a href="#services" class="btn btn-secondary">Our Services</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services Grid -->
+    <section id="services" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Our Premium Services</h2>
+          <p>Treat yourself to a luxury styling experience tailored exclusively to you.</p>
+        </div>
+        <div class="grid grid-4">
+          ${features.map((feat, i) => `
+            <div class="card">
+              <div class="card-icon" style="color: ${primaryColor};">✂️</div>
+              <h3>${feat}</h3>
+              <p>Top-tier styling services crafted by our expert team of professionals.</p>
+              <span class="price">From $${35 + i * 15}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section bg-light">
+      <div class="container grid grid-2 align-center">
+        <div>
+          <img src="https://images.unsplash.com/photo-1521590832167-7bcbfea60f2d?q=80&w=600&auto=format&fit=crop" class="img-responsive rounded shadow" alt="Salon Styling Area" />
+        </div>
+        <div>
+          <h2>About ${input.name}</h2>
+          <p>We are a dedicated collective of professional hair stylists and barbers. Founded on the principle of premium aesthetics, we aim to ensure every guest walks out feeling confident, refreshed, and completely redefined.</p>
+          <p>We only use premium organic hair care products, ensuring that your hair stays healthy, shiny, and fully nourished.</p>
+          <a href="#contact" class="btn btn-primary">Meet Our Stylists</a>
+        </div>
+      </div>
+    </section>
+    `;
+  } else if (input.niche === 'car_dealership') {
+    nicheBody = `
+    <!-- Hero Section -->
+    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(10,12,16,0.92), rgba(10,12,16,0.75)), url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=1200&auto=format&fit=crop');">
+      <div class="container hero-content">
+        <span class="badge">Premium Cars</span>
+        <h1>${input.heroTitle}</h1>
+        <p>${input.heroSubtitle}</p>
+        <div class="hero-actions">
+          <a href="#services" class="btn btn-primary">Browse Fleet</a>
+          <a href="#contact" class="btn btn-secondary">Get an Offer</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services Grid -->
+    <section id="services" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Featured Vehicle Showroom</h2>
+          <p>Hand-picked, high-performance vehicles waiting for their next adventure.</p>
+        </div>
+        <div class="grid grid-4">
+          ${features.map((feat, i) => `
+            <div class="card card-vehicle">
+              <img src="https://images.unsplash.com/photo-${i === 0 ? '1617788138017-80ad40651399' : i === 1 ? '1618843479313-40f8afb4b4d8' : i === 2 ? '1583121274602-3e2820c69888' : '1552519507-da3b142c6e3d'}?q=80&w=300&auto=format&fit=crop" class="vehicle-img" alt="${feat}" />
+              <div class="card-body">
+                <h3>${feat}</h3>
+                <p>Excellent mechanical condition, full manufacturer service history.</p>
+                <div class="vehicle-meta">
+                  <span>⚡ 380 HP</span>
+                  <span>⚙️ Auto</span>
+                </div>
+                <div class="vehicle-footer">
+                  <span class="price">$${49000 + i * 15000}</span>
+                  <a href="#contact" class="btn btn-sm btn-primary">Inquire</a>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section bg-light">
+      <div class="container grid grid-2 align-center">
+        <div>
+          <h2>About Our Showroom</h2>
+          <p>At ${input.name}, we hold our vehicle standards to the highest degree. We believe buying a car is more than a transaction — it's an investment in your lifestyle, speed, and safety.</p>
+          <p>Our dedicated financial consultants can customize leasing and loan opportunities to perfectly align with your target budget.</p>
+          <a href="#contact" class="btn btn-primary">Schedule Test Drive</a>
+        </div>
+        <div>
+          <img src="https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?q=80&w=600&auto=format&fit=crop" class="img-responsive rounded shadow" alt="Showroom" />
+        </div>
+      </div>
+    </section>
+    `;
+  } else if (input.niche === 'restaurant') {
+    nicheBody = `
+    <!-- Hero Section -->
+    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(20,15,10,0.95), rgba(20,15,10,0.85)), url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=1200&auto=format&fit=crop');">
+      <div class="container hero-content">
+        <span class="badge">Fine Dining</span>
+        <h1>${input.heroTitle}</h1>
+        <p>${input.heroSubtitle}</p>
+        <div class="hero-actions">
+          <a href="#services" class="btn btn-primary">View Menu</a>
+          <a href="#contact" class="btn btn-secondary">Reserve Table</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Menu Grid -->
+    <section id="services" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Our Culinary Masterpieces</h2>
+          <p>Exquisite dishes created using local organic ingredients by our Michelin-starred chefs.</p>
+        </div>
+        <div class="grid grid-4">
+          ${features.map((feat, i) => `
+            <div class="card card-food">
+              <img src="https://images.unsplash.com/photo-${i === 0 ? '1546069901-ba9599a7e63c' : i === 1 ? '1565299624946-b28f40a0ae38' : i === 2 ? '1567620905732-2d1ec7ab7445' : '1555939594-58d7cb561ad1'}?q=80&w=300&auto=format&fit=crop" class="food-img" alt="${feat}" />
+              <div class="card-body">
+                <h3>${feat}</h3>
+                <p>Artisanal compilation of seasonal flavors and exquisite custom toppings.</p>
+                <div class="food-footer">
+                  <span class="price">$${14.99 + i * 4}</span>
+                  <a href="#contact" class="btn btn-sm btn-primary">Order Now</a>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section bg-light">
+      <div class="container grid grid-2 align-center">
+        <div>
+          <img src="https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?q=80&w=600&auto=format&fit=crop" class="img-responsive rounded shadow" alt="Kitchen Prep" />
+        </div>
+        <div>
+          <h2>About ${input.name}</h2>
+          <p>We pride ourselves on offering a comprehensive gastronomic journey. Established in 2012, our dining concept bridges traditional European heritage with visionary modern cooking styles.</p>
+          <p>Every dish tells a unique culinary story. Join us today and elevate your dining standards.</p>
+          <a href="#contact" class="btn btn-primary">Book Private Event</a>
+        </div>
+      </div>
+    </section>
+    `;
+  } else {
+    nicheBody = `
+    <!-- Hero Section -->
+    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(20,24,33,0.96), rgba(20,24,33,0.85)), url('https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=1200&auto=format&fit=crop');">
+      <div class="container hero-content">
+        <span class="badge">Featured Publication</span>
+        <h1>${input.heroTitle}</h1>
+        <p>${input.heroSubtitle}</p>
+        <div class="hero-actions">
+          <a href="#services" class="btn btn-primary">Start Reading</a>
+          <a href="#contact" class="btn btn-secondary">Subscribe</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Articles Grid -->
+    <section id="services" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Latest Editorial Articles</h2>
+          <p>Educational content, technical breakdowns, and current industry trends.</p>
+        </div>
+        <div class="grid grid-4">
+          ${features.map((feat, i) => `
+            <div class="card card-blog">
+              <img src="https://images.unsplash.com/photo-${i === 0 ? '1504868584819-f8e8b4b6d7e3' : i === 1 ? '1451187580459-43490279c0fa' : i === 2 ? '1460925895917-afdab827c52f' : '1501504905252-473c47e087f8'}?q=80&w=300&auto=format&fit=crop" class="blog-img" alt="${feat}" />
+              <div class="card-body">
+                <span class="post-date">May ${18 - i}, 2026</span>
+                <h3>${feat}</h3>
+                <p>Deep-dive research exploring modular architecture patterns and scalable database integrations.</p>
+                <a href="#" class="btn-text" style="color: ${primaryColor};">Read Article &rarr;</a>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- Newsletter Section -->
+    <section id="about" class="section bg-light text-center">
+      <div class="container max-w-sm">
+        <h2>Never Miss an Update</h2>
+        <p>Subscribe to the ${input.name} newsletter and get full-length technical research guides delivered straight to your inbox weekly.</p>
+        <form class="newsletter-form" onsubmit="event.preventDefault(); alert('Subscribed successfully!');">
+          <input type="email" placeholder="Enter your email address" required class="form-input" />
+          <button type="submit" class="btn btn-primary" style="background: ${primaryColor};">Join Newsletter</button>
+        </form>
+      </div>
+    </section>
+    `;
+  }
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${input.name} - ${input.heroTitle}</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  ${commonHeader}
+  ${nicheBody}
+
+  <!-- Contact Form Section -->
+  <section id="contact" class="section">
+    <div class="container max-w-sm">
+      <div class="section-header">
+        <h2>Get in Touch</h2>
+        <p>Drop us a line and our dedicated client services coordinator will get back to you shortly.</p>
+      </div>
+      <form class="contact-form" onsubmit="event.preventDefault(); alert('Message sent successfully!'); this.reset();">
+        <div class="form-group">
+          <label>Your Name</label>
+          <input type="text" required class="form-input" placeholder="John Doe" />
+        </div>
+        <div class="form-group">
+          <label>Your Email</label>
+          <input type="email" required class="form-input" placeholder="john@example.com" />
+        </div>
+        <div class="form-group">
+          <label>Message / Notes</label>
+          <textarea rows="4" required class="form-input" placeholder="How can we help you?"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="background: ${primaryColor}; border-color: ${primaryColor};">Send Message</button>
+      </form>
+    </div>
+  </section>
+
+  ${commonFooter}
+  
+  ${chatWidgetHtml}
+
+  <script src="script.js"></script>
+</body>
+</html>
+  `.trim();
+
+  // Generate style.css
+  const css = `
+/* Global styles and CSS Resets */
+:root {
+  --primary: ${primaryColor};
+  --primary-glow: ${primaryColor}1a;
+  --bg: ${bg};
+  --light: ${light};
+  --card-bg: ${cardBg};
+  --text: ${text};
+  --grey: ${grey};
+  --border: ${border};
+  --navbar-bg: ${navbarBg};
+  --navbar-border: ${navbarBorder};
+  --dark: ${dark};
+  --font: 'Outfit', sans-serif;
+  --radius: 12px;
+  --shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+  --shadow-hover: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 10% 20%, var(--primary-glow) 0%, transparent 40%), 
+                    radial-gradient(circle at 90% 80%, var(--primary-glow) 0%, transparent 40%);
+  background-attachment: fixed;
+  line-height: 1.6;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.max-w-sm {
+  max-width: 600px;
+}
+
+/* Navbar */
+.navbar {
+  background-color: var(--navbar-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  border-bottom: 1px solid var(--navbar-border);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
+  transition: all 0.3s ease;
+}
+
+.navbar-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 80px;
+}
+
+.brand-logo {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  background: linear-gradient(135deg, var(--text) 40%, var(--primary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.nav-links {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+}
+
+.nav-links a {
+  color: var(--grey);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.nav-links a:hover {
+  color: var(--primary);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.nav-cta {
+  display: inline-block;
+}
+
+.nav-cta-mobile {
+  display: none;
+}
+
+.mobile-toggle {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.mobile-toggle span {
+  width: 24px;
+  height: 2px;
+  background-color: var(--text);
+  transition: all 0.3s ease;
+}
+
+/* Sections */
+.section {
+  padding: 100px 0;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 50px;
+}
+
+.section-header h2 {
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 12px;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, var(--text) 40%, var(--primary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.section-header p {
+  color: var(--grey);
+  font-size: 18px;
+}
+
+.bg-light {
+  background-color: var(--light);
+}
+
+/* Buttons */
+.btn {
+  display: inline-block;
+  padding: 12px 28px;
+  font-weight: 600;
+  border-radius: var(--radius);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+}
+
+.btn-sm {
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  color: white;
+}
+
+.btn-primary:hover {
+  box-shadow: 0 0 20px var(--primary-glow);
+  transform: translateY(-2px);
+}
+
+.btn-secondary {
+  background-color: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-secondary:hover {
+  background-color: var(--text);
+  color: var(--bg);
+  transform: translateY(-2px);
+}
+
+.btn-block {
+  display: block;
+  width: 100%;
+}
+
+.btn-text {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.2s ease;
+}
+
+.btn-text:hover {
+  transform: translateX(4px);
+}
+
+/* Hero */
+.hero {
+  padding: 220px 0 140px;
+  background-size: cover;
+  background-position: center;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 150px;
+  background: linear-gradient(to top, var(--bg), transparent);
+  pointer-events: none;
+}
+
+.hero-content {
+  max-width: 800px;
+  position: relative;
+  z-index: 2;
+}
+
+.badge {
+  display: inline-block;
+  background: var(--primary-glow);
+  border: 1px solid var(--primary);
+  padding: 6px 14px;
+  border-radius: 50px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 24px;
+  color: var(--primary);
+  backdrop-filter: blur(4px);
+}
+
+.hero h1 {
+  font-size: 60px;
+  line-height: 1.1;
+  font-weight: 800;
+  margin-bottom: 20px;
+  letter-spacing: -0.03em;
+  background: linear-gradient(135deg, #ffffff 50%, var(--primary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero p {
+  font-size: 20px;
+  margin-bottom: 36px;
+  opacity: 0.9;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 16px;
+}
+
+/* Grid Framework */
+.grid {
+  display: grid;
+  gap: 32px;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.grid-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.align-center {
+  align-items: center;
+}
+
+.text-center {
+  text-align: center;
+}
+
+/* Card */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, var(--primary), transparent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15), 0 0 30px var(--primary-glow);
+  border-color: var(--primary);
+}
+
+.card:hover::before {
+  opacity: 1;
+}
+
+.card-icon {
+  font-size: 36px;
+  margin-bottom: 20px;
+}
+
+.card h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.card p {
+  color: var(--grey);
+  font-size: 15px;
+  margin-bottom: 16px;
+}
+
+.price {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* Vehicle and Food Cards */
+.card-vehicle, .card-food, .card-blog {
+  padding: 0;
+  overflow: hidden;
+}
+
+.vehicle-img, .food-img, .blog-img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+
+.card-body {
+  padding: 24px;
+}
+
+.vehicle-meta {
+  display: flex;
+  gap: 16px;
+  color: var(--grey);
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.vehicle-footer, .food-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.post-date {
+  font-size: 13px;
+  color: var(--grey);
+  display: block;
+  margin-bottom: 8px;
+}
+
+/* Forms */
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.form-input {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  font-family: var(--font);
+  font-size: 15px;
+  background: var(--card-bg);
+  color: var(--text);
+  transition: all 0.2s ease;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.newsletter-form {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.newsletter-form .form-input {
+  flex: 1;
+}
+
+/* Images & Styling Utilities */
+.img-responsive {
+  width: 100%;
+  height: auto;
+}
+
+.rounded {
+  border-radius: var(--radius);
+}
+
+.shadow {
+  box-shadow: var(--shadow);
+}
+
+/* Footer */
+.footer {
+  background: var(--light);
+  color: var(--text);
+  border-top: 1px solid var(--border);
+  padding: 80px 0 24px;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 2fr;
+  gap: 60px;
+  margin-bottom: 60px;
+}
+
+.footer-col h3 {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.footer-col h4 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.footer-col p {
+  color: var(--grey);
+  margin-bottom: 12px;
+}
+
+.footer-links {
+  list-style: none;
+}
+
+.footer-links li {
+  margin-bottom: 12px;
+}
+
+.footer-links a {
+  color: var(--grey);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+  color: var(--primary);
+}
+
+.footer-bottom {
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+  text-align: center;
+  color: var(--grey);
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .navbar-container {
+    height: 70px;
+  }
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 70px;
+    left: 0;
+    right: 0;
+    background: var(--bg);
+    flex-direction: column;
+    padding: 24px;
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+    gap: 16px;
+  }
+  .nav-links.active {
+    display: flex;
+  }
+  .mobile-toggle {
+    display: flex;
+  }
+  .hero h1 {
+    font-size: 40px;
+  }
+  .grid-2, .grid-4 {
+    grid-template-columns: 1fr;
+  }
+  .hero-actions {
+    flex-direction: column;
+  }
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .newsletter-form {
+    flex-direction: column;
+  }
+  .nav-cta {
+    display: none;
+  }
+  .nav-cta-mobile {
+    display: block;
+    text-align: center;
+    width: 100%;
+  }
+}
+
+${chatWidgetCss}
+  `.trim();
+
+  // Generate script.js
+  const js = `
+document.addEventListener('DOMContentLoaded', function() {
+  const menuToggle = document.getElementById('menuToggle');
+  const navLinks = document.getElementById('navLinks');
+
+  if (menuToggle && navLinks) {
+    menuToggle.addEventListener('click', function() {
+      navLinks.classList.toggle('active');
+      const spans = menuToggle.querySelectorAll('span');
+      spans[0].style.transform = navLinks.classList.contains('active') ? 'rotate(45deg) translate(6px, 6px)' : 'none';
+      spans[1].style.opacity = navLinks.classList.contains('active') ? '0' : '1';
+      spans[2].style.transform = navLinks.classList.contains('active') ? 'rotate(-45deg) translate(5px, -5px)' : 'none';
+    });
+  }
+
+  // Smooth scroll offsets for sticky header
+  const links = document.querySelectorAll('nav a');
+  links.forEach(link => {
+    link.addEventListener('click', function(e) {
+      if (navLinks.classList.contains('active')) {
+        navLinks.classList.remove('active');
+        const spans = menuToggle.querySelectorAll('span');
+        spans[0].style.transform = 'none';
+        spans[1].style.opacity = '1';
+        spans[2].style.transform = 'none';
+      }
+    });
+  });
+
+  ${chatWidgetScript}
+});
+  `.trim();
+
+  return { html, css, js };
+}
