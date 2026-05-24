@@ -8,6 +8,19 @@ export interface BuilderInput {
   contactPhone: string;
   address: string;
   featuresJson: string; // JSON array of features/services/products
+
+  // New customization options requested by user
+  primaryHue?: number;
+  primarySaturation?: number;
+  primaryLightness?: number;
+  bgLightness?: number;
+  cardOpacity?: number;
+  heroImageUrl?: string;
+  aboutImageUrl?: string;
+  aboutTitle?: string;
+  aboutText?: string;
+  ctaText?: string;
+  featureImagesJson?: string; // JSON list of customized showcase images
 }
 
 export interface GeneratedSite {
@@ -36,67 +49,91 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     }
   }
 
-  const primaryColor = input.accentColor || '#8b5cf6';
-
-  // Niche-specific styling variables
-  let bg = '#ffffff';
-  let light = '#f9fafb';
-  let cardBg = '#ffffff';
-  let text = '#1f2937';
-  let grey = '#6b7280';
-  let border = '#e5e7eb';
-  let navbarBg = 'rgba(255, 255, 255, 0.95)';
-  let navbarBorder = 'rgba(0, 0, 0, 0.05)';
-  let dark = '#0f1015';
-
-  if (input.niche === 'blog') { // Tech Blog (Sleek Space Dark)
-    bg = '#090a10';
-    light = '#0f111f';
-    cardBg = '#14172a';
-    text = '#f1f5f9';
-    grey = '#94a3b8';
-    border = 'rgba(255, 255, 255, 0.08)';
-    navbarBg = 'rgba(9, 10, 16, 0.9)';
-    navbarBorder = 'rgba(255, 255, 255, 0.08)';
-    dark = '#f8fafc';
-  } else if (input.niche === 'car_dealership') { // Car Dealership (Metallic Carbon Dark)
-    bg = '#08090d';
-    light = '#0e1017';
-    cardBg = '#131622';
-    text = '#f3f4f6';
-    grey = '#9ca3af';
-    border = 'rgba(255, 255, 255, 0.06)';
-    navbarBg = 'rgba(8, 9, 13, 0.9)';
-    navbarBorder = 'rgba(255, 255, 255, 0.06)';
-    dark = '#f9fafb';
-  } else if (input.niche === 'hairdresser') { // Hair Salon (Premium Royal Dark)
-    bg = '#0b0a0e';
-    light = '#121017';
-    cardBg = '#18151f';
-    text = '#fdfbf7';
-    grey = '#a7a1b0';
-    border = 'rgba(255, 255, 255, 0.05)';
-    navbarBg = 'rgba(11, 10, 14, 0.9)';
-    navbarBorder = 'rgba(255, 255, 255, 0.05)';
-    dark = '#ffffff';
-  } else if (input.niche === 'restaurant') { // Restaurant (Gourmet Charcoal Dark)
-    bg = '#0b0908';
-    light = '#120f0e';
-    cardBg = '#181413';
-    text = '#f9f6f0';
-    grey = '#a89f98';
-    border = 'rgba(255, 255, 255, 0.05)';
-    navbarBg = 'rgba(11, 9, 8, 0.9)';
-    navbarBorder = 'rgba(255, 255, 255, 0.05)';
-    dark = '#ffffff';
+  // Parse custom images if provided
+  let featureImages: string[] = [];
+  try {
+    if (input.featureImagesJson) {
+      featureImages = JSON.parse(input.featureImagesJson);
+    }
+  } catch (e) {
+    console.error('Error parsing featureImagesJson:', e);
   }
 
-  // Determine CTA text based on niche
-  let ctaText = 'Get In Touch';
-  if (input.niche === 'hairdresser') ctaText = 'Book Now';
-  else if (input.niche === 'car_dealership') ctaText = 'Browse Fleet';
-  else if (input.niche === 'restaurant') ctaText = 'Reserve Table';
-  else if (input.niche === 'blog') ctaText = 'Subscribe';
+  const getDefaultFeatureImg = (index: number) => {
+    if (featureImages && featureImages[index]) return featureImages[index];
+
+    if (input.niche === 'car_dealership') {
+      const ids = ['1617788138017-80ad40651399', '1618843479313-40f8afb4b4d8', '1583121274602-3e2820c69888', '1552519507-da3b142c6e3d'];
+      return `https://images.unsplash.com/photo-${ids[index % ids.length]}?q=80&w=300&auto=format&fit=crop`;
+    } else if (input.niche === 'restaurant') {
+      const ids = ['1546069901-ba9599a7e63c', '1565299624946-b28f40a0ae38', '1567620905732-2d1ec7ab7445', '1555939594-58d7cb561ad1'];
+      return `https://images.unsplash.com/photo-${ids[index % ids.length]}?q=80&w=300&auto=format&fit=crop`;
+    } else if (input.niche === 'blog') {
+      const ids = ['1504868584819-f8e8b4b6d7e3', '1451187580459-43490279c0fa', '1460925895917-afdab827c52f', '1501504905252-473c47e087f8'];
+      return `https://images.unsplash.com/photo-${ids[index % ids.length]}?q=80&w=300&auto=format&fit=crop`;
+    }
+    return '';
+  };
+
+  // 1. Math-cohesive Theme Computations based on HSL sliders!
+  const defaultHues = { hairdresser: 260, car_dealership: 190, restaurant: 330, blog: 150 };
+  const defaultSats = { hairdresser: 90, car_dealership: 95, restaurant: 85, blog: 75 };
+  const defaultLights = { hairdresser: 66, car_dealership: 44, restaurant: 60, blog: 47 };
+
+  const hue = (input.primaryHue !== undefined && input.primaryHue !== null) ? input.primaryHue : defaultHues[input.niche];
+  const sat = (input.primarySaturation !== undefined && input.primarySaturation !== null) ? input.primarySaturation : defaultSats[input.niche];
+  const lightVal = (input.primaryLightness !== undefined && input.primaryLightness !== null) ? input.primaryLightness : defaultLights[input.niche];
+  const bgL = (input.bgLightness !== undefined && input.bgLightness !== null) ? input.bgLightness : 5;
+  const cOpacity = (input.cardOpacity !== undefined && input.cardOpacity !== null) ? input.cardOpacity : 70;
+
+  const primaryColor = `hsl(${hue}, ${sat}%, ${lightVal}%)`;
+  const primaryGlow = `hsla(${hue}, ${sat}%, ${lightVal}%, 0.15)`;
+  const primaryGlowLg = `hsla(${hue}, ${sat}%, ${lightVal}%, 0.25)`;
+
+  const isDark = bgL < 50;
+
+  const bg = `hsl(${hue}, 12%, ${bgL}%)`;
+  const light = `hsl(${hue}, 12%, ${isDark ? bgL + 4 : bgL - 4}%)`;
+  const cardBg = `hsla(${hue}, 14%, ${isDark ? bgL + 8 : bgL - 6}%, ${cOpacity / 100})`;
+  const text = isDark ? `hsl(${hue}, 10%, 95%)` : `hsl(${hue}, 20%, 15%)`;
+  const grey = isDark ? `hsl(${hue}, 8%, 65%)` : `hsl(${hue}, 10%, 45%)`;
+  const border = isDark ? `hsla(${hue}, 20%, 80%, 0.08)` : `hsla(${hue}, 20%, 20%, 0.08)`;
+  const borderHover = `hsla(${hue}, ${sat}%, ${lightVal}%, 0.3)`;
+  const navbarBg = `hsla(${hue}, 12%, ${bgL}%, 0.9)`;
+  const navbarBorder = isDark ? `hsla(${hue}, 20%, 80%, 0.06)` : `hsla(${hue}, 20%, 20%, 0.06)`;
+  const dark = isDark ? '#ffffff' : '#07080d';
+
+  // 2. Custom Images fallbacks
+  const heroImg = input.heroImageUrl || (
+    input.niche === 'hairdresser' ? 'https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=1200&auto=format&fit=crop' :
+    input.niche === 'car_dealership' ? 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=1200&auto=format&fit=crop' :
+    input.niche === 'restaurant' ? 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=1200&auto=format&fit=crop' :
+    'https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=1200&auto=format&fit=crop'
+  );
+
+  const aboutImg = input.aboutImageUrl || (
+    input.niche === 'hairdresser' ? 'https://images.unsplash.com/photo-1521590832167-7bcbfea60f2d?q=80&w=600&auto=format&fit=crop' :
+    input.niche === 'car_dealership' ? 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?q=80&w=600&auto=format&fit=crop' :
+    input.niche === 'restaurant' ? 'https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?q=80&w=600&auto=format&fit=crop' :
+    'https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=1200&auto=format&fit=crop'
+  );
+
+  // 3. Custom Copywriting options
+  const ctaText = input.ctaText || (
+    input.niche === 'hairdresser' ? 'Book Now' :
+    input.niche === 'car_dealership' ? 'Browse Fleet' :
+    input.niche === 'restaurant' ? 'Reserve Table' :
+    'Subscribe'
+  );
+
+  const aboutTitle = input.aboutTitle || `About ${input.name}`;
+  
+  const aboutText = input.aboutText || (
+    input.niche === 'hairdresser' ? 'We are a dedicated collective of professional hair stylists and barbers. Founded on the principle of premium aesthetics, we aim to ensure every guest walks out feeling confident, refreshed, and completely redefined. We only use premium organic hair care products, ensuring that your hair stays healthy, shiny, and fully nourished.' :
+    input.niche === 'car_dealership' ? `At ${input.name}, we hold our vehicle standards to the highest degree. We believe buying a car is more than a transaction — it's an investment in your lifestyle, speed, and safety. Our dedicated financial consultants can customize leasing and loan opportunities to perfectly align with your target budget.` :
+    input.niche === 'restaurant' ? `We pride ourselves on offering a comprehensive gastronomic journey. Established in 2012, our dining concept bridges traditional European heritage with visionary modern cooking styles. Every dish tells a unique culinary story. Join us today and elevate your dining standards.` :
+    `Subscribe to the ${input.name} newsletter and get full-length technical research guides delivered straight to your inbox weekly.`
+  );
 
   const commonHeader = `
   <header class="navbar">
@@ -492,13 +529,13 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
   if (input.niche === 'hairdresser') {
     nicheBody = `
     <!-- Hero Section -->
-    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(15,15,20,0.95), rgba(15,15,20,0.8)), url('https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=1200&auto=format&fit=crop');">
+    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(15,15,20,0.95), rgba(15,15,20,0.8)), url('${heroImg}');">
       <div class="container hero-content">
         <span class="badge">Professional Salon</span>
         <h1>${input.heroTitle}</h1>
         <p>${input.heroSubtitle}</p>
         <div class="hero-actions">
-          <a href="#contact" class="btn btn-primary">Book Now</a>
+          <a href="#contact" class="btn btn-primary">${ctaText}</a>
           <a href="#services" class="btn btn-secondary">Our Services</a>
         </div>
       </div>
@@ -528,12 +565,11 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     <section id="about" class="section bg-light">
       <div class="container grid grid-2 align-center">
         <div>
-          <img src="https://images.unsplash.com/photo-1521590832167-7bcbfea60f2d?q=80&w=600&auto=format&fit=crop" class="img-responsive rounded shadow" alt="Salon Styling Area" />
+          <img src="${aboutImg}" class="img-responsive rounded shadow" alt="Salon Styling Area" />
         </div>
         <div>
-          <h2>About ${input.name}</h2>
-          <p>We are a dedicated collective of professional hair stylists and barbers. Founded on the principle of premium aesthetics, we aim to ensure every guest walks out feeling confident, refreshed, and completely redefined.</p>
-          <p>We only use premium organic hair care products, ensuring that your hair stays healthy, shiny, and fully nourished.</p>
+          <h2>${aboutTitle}</h2>
+          <p>${aboutText}</p>
           <a href="#contact" class="btn btn-primary">Meet Our Stylists</a>
         </div>
       </div>
@@ -542,13 +578,13 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
   } else if (input.niche === 'car_dealership') {
     nicheBody = `
     <!-- Hero Section -->
-    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(10,12,16,0.92), rgba(10,12,16,0.75)), url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=1200&auto=format&fit=crop');">
+    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(10,12,16,0.92), rgba(10,12,16,0.75)), url('${heroImg}');">
       <div class="container hero-content">
         <span class="badge">Premium Cars</span>
         <h1>${input.heroTitle}</h1>
         <p>${input.heroSubtitle}</p>
         <div class="hero-actions">
-          <a href="#services" class="btn btn-primary">Browse Fleet</a>
+          <a href="#services" class="btn btn-primary">${ctaText}</a>
           <a href="#contact" class="btn btn-secondary">Get an Offer</a>
         </div>
       </div>
@@ -564,7 +600,7 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
         <div class="grid grid-4">
           ${features.map((feat, i) => `
             <div class="card card-vehicle">
-              <img src="https://images.unsplash.com/photo-${i === 0 ? '1617788138017-80ad40651399' : i === 1 ? '1618843479313-40f8afb4b4d8' : i === 2 ? '1583121274602-3e2820c69888' : '1552519507-da3b142c6e3d'}?q=80&w=300&auto=format&fit=crop" class="vehicle-img" alt="${feat}" />
+              <img src="${getDefaultFeatureImg(i)}" class="vehicle-img" alt="${feat}" />
               <div class="card-body">
                 <h3>${feat}</h3>
                 <p>Excellent mechanical condition, full manufacturer service history.</p>
@@ -587,13 +623,12 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     <section id="about" class="section bg-light">
       <div class="container grid grid-2 align-center">
         <div>
-          <h2>About Our Showroom</h2>
-          <p>At ${input.name}, we hold our vehicle standards to the highest degree. We believe buying a car is more than a transaction — it's an investment in your lifestyle, speed, and safety.</p>
-          <p>Our dedicated financial consultants can customize leasing and loan opportunities to perfectly align with your target budget.</p>
+          <h2>${aboutTitle}</h2>
+          <p>${aboutText}</p>
           <a href="#contact" class="btn btn-primary">Schedule Test Drive</a>
         </div>
         <div>
-          <img src="https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?q=80&w=600&auto=format&fit=crop" class="img-responsive rounded shadow" alt="Showroom" />
+          <img src="${aboutImg}" class="img-responsive rounded shadow" alt="Showroom" />
         </div>
       </div>
     </section>
@@ -601,13 +636,13 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
   } else if (input.niche === 'restaurant') {
     nicheBody = `
     <!-- Hero Section -->
-    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(20,15,10,0.95), rgba(20,15,10,0.85)), url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=1200&auto=format&fit=crop');">
+    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(20,15,10,0.95), rgba(20,15,10,0.85)), url('${heroImg}');">
       <div class="container hero-content">
         <span class="badge">Fine Dining</span>
         <h1>${input.heroTitle}</h1>
         <p>${input.heroSubtitle}</p>
         <div class="hero-actions">
-          <a href="#services" class="btn btn-primary">View Menu</a>
+          <a href="#services" class="btn btn-primary">${ctaText}</a>
           <a href="#contact" class="btn btn-secondary">Reserve Table</a>
         </div>
       </div>
@@ -623,7 +658,7 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
         <div class="grid grid-4">
           ${features.map((feat, i) => `
             <div class="card card-food">
-              <img src="https://images.unsplash.com/photo-${i === 0 ? '1546069901-ba9599a7e63c' : i === 1 ? '1565299624946-b28f40a0ae38' : i === 2 ? '1567620905732-2d1ec7ab7445' : '1555939594-58d7cb561ad1'}?q=80&w=300&auto=format&fit=crop" class="food-img" alt="${feat}" />
+              <img src="${getDefaultFeatureImg(i)}" class="food-img" alt="${feat}" />
               <div class="card-body">
                 <h3>${feat}</h3>
                 <p>Artisanal compilation of seasonal flavors and exquisite custom toppings.</p>
@@ -642,12 +677,11 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     <section id="about" class="section bg-light">
       <div class="container grid grid-2 align-center">
         <div>
-          <img src="https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?q=80&w=600&auto=format&fit=crop" class="img-responsive rounded shadow" alt="Kitchen Prep" />
+          <img src="${aboutImg}" class="img-responsive rounded shadow" alt="Kitchen Prep" />
         </div>
         <div>
-          <h2>About ${input.name}</h2>
-          <p>We pride ourselves on offering a comprehensive gastronomic journey. Established in 2012, our dining concept bridges traditional European heritage with visionary modern cooking styles.</p>
-          <p>Every dish tells a unique culinary story. Join us today and elevate your dining standards.</p>
+          <h2>${aboutTitle}</h2>
+          <p>${aboutText}</p>
           <a href="#contact" class="btn btn-primary">Book Private Event</a>
         </div>
       </div>
@@ -656,13 +690,13 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
   } else {
     nicheBody = `
     <!-- Hero Section -->
-    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(20,24,33,0.96), rgba(20,24,33,0.85)), url('https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=1200&auto=format&fit=crop');">
+    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(20,24,33,0.96), rgba(20,24,33,0.85)), url('${heroImg}');">
       <div class="container hero-content">
         <span class="badge">Featured Publication</span>
         <h1>${input.heroTitle}</h1>
         <p>${input.heroSubtitle}</p>
         <div class="hero-actions">
-          <a href="#services" class="btn btn-primary">Start Reading</a>
+          <a href="#services" class="btn btn-primary">${ctaText}</a>
           <a href="#contact" class="btn btn-secondary">Subscribe</a>
         </div>
       </div>
@@ -678,7 +712,7 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
         <div class="grid grid-4">
           ${features.map((feat, i) => `
             <div class="card card-blog">
-              <img src="https://images.unsplash.com/photo-${i === 0 ? '1504868584819-f8e8b4b6d7e3' : i === 1 ? '1451187580459-43490279c0fa' : i === 2 ? '1460925895917-afdab827c52f' : '1501504905252-473c47e087f8'}?q=80&w=300&auto=format&fit=crop" class="blog-img" alt="${feat}" />
+              <img src="${getDefaultFeatureImg(i)}" class="blog-img" alt="${feat}" />
               <div class="card-body">
                 <span class="post-date">May ${18 - i}, 2026</span>
                 <h3>${feat}</h3>
@@ -694,11 +728,11 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     <!-- Newsletter Section -->
     <section id="about" class="section bg-light text-center">
       <div class="container max-w-sm">
-        <h2>Never Miss an Update</h2>
-        <p>Subscribe to the ${input.name} newsletter and get full-length technical research guides delivered straight to your inbox weekly.</p>
+        <h2>${aboutTitle}</h2>
+        <p>${aboutText}</p>
         <form class="newsletter-form" onsubmit="event.preventDefault(); alert('Subscribed successfully!');">
           <input type="email" placeholder="Enter your email address" required class="form-input" />
-          <button type="submit" class="btn btn-primary" style="background: ${primaryColor};">Join Newsletter</button>
+          <button type="submit" class="btn btn-primary" style="background: ${primaryColor};">${ctaText}</button>
         </form>
       </div>
     </section>
@@ -758,13 +792,15 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
 /* Global styles and CSS Resets */
 :root {
   --primary: ${primaryColor};
-  --primary-glow: ${primaryColor}1a;
+  --primary-glow: ${primaryGlow};
+  --primary-glow-lg: ${primaryGlowLg};
   --bg: ${bg};
   --light: ${light};
   --card-bg: ${cardBg};
   --text: ${text};
   --grey: ${grey};
   --border: ${border};
+  --border-hover: ${borderHover};
   --navbar-bg: ${navbarBg};
   --navbar-border: ${navbarBorder};
   --dark: ${dark};

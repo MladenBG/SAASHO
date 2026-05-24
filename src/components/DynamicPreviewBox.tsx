@@ -1,0 +1,1248 @@
+import React, { useState, useEffect, useRef } from 'react';
+
+interface DynamicPreviewBoxProps {
+  category: 'navbar' | 'layout' | 'fiber3d';
+  index: number;
+}
+
+export default function DynamicPreviewBox({ category, index }: DynamicPreviewBoxProps) {
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<string>('Home');
+  const [radialHover, setRadialHover] = useState<boolean>(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Generate a distinct hue spectrum bound directly to index (1 to 30)
+  const cardHue = (index * 23) % 360;
+  const primaryColor = `hsl(${cardHue}, 90%, 60%)`;
+  const primaryGlow = `hsla(${cardHue}, 90%, 60%, 0.25)`;
+  const secondaryColor = `hsl(${(cardHue + 80) % 360}, 90%, 55%)`;
+
+  const icons = ['📊', '📁', '⚙️', '🔍', '💾', '🔒', '🔑', '☁️', '🌍', '🖥️', '✉️', '📈', '🔔', '🔋', '🏆', '💎', '🚀', '🔮', '🎧', '📸', '🎨', '🚀', '⚡', '✨', '🔥', '👾', '🌀', '🎮', '💡', '🎵'];
+  const getIcon = (offset: number) => icons[(index + offset) % icons.length];
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animFrame: number;
+    let time = 0;
+
+    // Define 30 completely distinct backgrounds and physics engines
+    const render = () => {
+      time += 0.02;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      ctx.lineWidth = 1.5;
+
+      const animIndex = index % 30;
+
+      // 30 DISTINCT MATHEMATICAL CANVAS PHYSICS / BACKGROUND ENGINES
+      if (category === 'navbar') {
+        // Anim 0: Flowing ambient HSL particles
+        if (animIndex === 0) {
+          ctx.fillStyle = `hsla(${cardHue}, 80%, 55%, 0.15)`;
+          for (let j = 0; j < 8; j++) {
+            const x = (cx + Math.cos(time * 0.5 + j * 1.8) * (w * 0.35)) % w;
+            const y = (cy + Math.sin(time * 0.3 + j * 2) * 20) % h;
+            const r = 10 + Math.sin(time + j) * 5;
+            ctx.beginPath();
+            ctx.arc(x < 0 ? x + w : x, y < 0 ? y + h : y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Anim 1: Waving Horizon Sine Loops
+        else if (animIndex === 1) {
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.3)`;
+          ctx.beginPath();
+          for (let x = 0; x < w; x += 8) {
+            const y = h - 25 + Math.sin(x * 0.035 + time * 1.5) * 8;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        // Anim 2: Expanding cosmic nebula particles
+        else if (animIndex === 2) {
+          ctx.fillStyle = `hsla(${cardHue}, 90%, 70%, 0.35)`;
+          for (let j = 0; j < 12; j++) {
+            const r = ((j * 15 + time * 35) % 160);
+            const angle = j * 0.5;
+            const x = cx + Math.cos(angle) * r;
+            const y = cy + Math.sin(angle) * r * 0.35;
+            ctx.beginPath();
+            ctx.arc(x, y, 1 + r * 0.012, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Anim 3: Binary Matrix Rain waterfall drops
+        else if (animIndex === 3) {
+          ctx.fillStyle = `hsla(${cardHue}, 85%, 55%, 0.3)`;
+          ctx.font = '8px monospace';
+          for (let col = 0; col < 12; col++) {
+            const x = cx - 110 + col * 20;
+            const y = (time * 50 + col * 15) % h;
+            ctx.fillText(Math.random() > 0.5 ? '1' : '0', x, y);
+          }
+        }
+        // Anim 4: Scanning vertical dual lasers
+        else if (animIndex === 4) {
+          const l1 = (time * 45) % h;
+          const l2 = (h - (time * 45)) % h;
+          ctx.strokeStyle = `hsla(${cardHue}, 90%, 60%, 0.3)`;
+          ctx.beginPath(); ctx.moveTo(0, l1); ctx.lineTo(w, l1); ctx.stroke();
+          ctx.strokeStyle = `hsla(${(cardHue + 120) % 360}, 90%, 60%, 0.3)`;
+          ctx.beginPath(); ctx.moveTo(0, l2); ctx.lineTo(w, l2); ctx.stroke();
+        }
+        // Anim 5: Concentric expanding HSL radar ripples
+        else if (animIndex === 5) {
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.25)`;
+          for (let r = 0; r < 4; r++) {
+            const rad = ((r * 30 + time * 25) % 120);
+            ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+        // Anim 6: Moving network nodes and vertex connector meshes
+        else if (animIndex === 6) {
+          ctx.fillStyle = primaryColor;
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.2)`;
+          const pts: {x: number, y: number}[] = [];
+          for (let j = 0; j < 9; j++) {
+            const x = cx - 130 + j * 32 + Math.sin(time + j) * 10;
+            const y = cy + Math.cos(time * 0.4 + j) * 12;
+            pts.push({ x, y });
+            ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.beginPath();
+          for (let j = 0; j < pts.length - 1; j++) {
+            ctx.moveTo(pts[j].x, pts[j].y);
+            ctx.lineTo(pts[j+1].x, pts[j+1].y);
+          }
+          ctx.stroke();
+        }
+        // Anim 7: Rotating twin fluid plasma morphing hubs
+        else if (animIndex === 7) {
+          ctx.fillStyle = `hsla(${cardHue}, 80%, 55%, 0.12)`;
+          for (let j = 0; j < 3; j++) {
+            const angle = time * 0.5 + j * (Math.PI * 2 / 3);
+            const r = 25 + Math.sin(time + j) * 6;
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(angle) * 35, cy + Math.sin(angle) * 10, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Anim 8: Grid laser perspective sweeps
+        else if (animIndex === 8) {
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.18)`;
+          for (let x = -60; x <= 60; x += 20) {
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 20);
+            ctx.lineTo(cx + x * 3, h);
+            ctx.stroke();
+          }
+          const gy = cy - 20 + ((time * 30) % (cy + 20));
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+        // Anim 9: Infinite vertical falling bubbles
+        else if (animIndex === 9) {
+          ctx.fillStyle = `hsla(${cardHue}, 85%, 65%, 0.15)`;
+          for (let j = 0; j < 15; j++) {
+            const x = (cx - 100 + (j * 15) + Math.cos(time + j) * 5) % w;
+            const y = (h - (time * 20 + j * 12) % h) % h;
+            ctx.beginPath(); ctx.arc(x < 0 ? x + w : x, y < 0 ? y + h : y, 3 + (j % 4), 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        // Anim 10: Horizontal cyber scanning laser sweeps
+        else if (animIndex === 10) {
+          const lx = (time * 120) % w;
+          ctx.strokeStyle = `hsla(${cardHue}, 95%, 60%, 0.28)`;
+          ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, h); ctx.stroke();
+        }
+        // Anim 11: DNA twisting helix lines
+        else if (animIndex === 11) {
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.22)`;
+          for (let j = 0; j < 12; j++) {
+            const tx = cx - 90 + j * 16;
+            const ty1 = cy + Math.sin(time * 1.5 + j * 0.5) * 15;
+            const ty2 = cy - Math.sin(time * 1.5 + j * 0.5) * 15;
+            ctx.beginPath(); ctx.moveTo(tx, ty1); ctx.lineTo(tx, ty2); ctx.stroke();
+          }
+        }
+        // Anim 12: Diagonal neon matrix speed drops
+        else if (animIndex === 12) {
+          ctx.fillStyle = `hsla(${cardHue}, 85%, 60%, 0.25)`;
+          ctx.font = '7px monospace';
+          for (let col = 0; col < 8; col++) {
+            const x = (cx - 80 + col * 20 + time * 30) % w;
+            const y = (time * 40 + col * 10) % h;
+            ctx.fillText('⚡', x, y);
+          }
+        }
+        // Anim 13: Spiral galaxies point clusters
+        else if (animIndex === 13) {
+          ctx.fillStyle = primaryColor;
+          for (let j = 0; j < 30; j++) {
+            const a = time * 0.8 + j * 0.25;
+            const dist = j * 2.8;
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist * 0.5, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Anim 14: Neomorphic pulsating radial glow rings
+        else if (animIndex === 14) {
+          const pulse = 40 + Math.sin(time * 2) * 12;
+          ctx.strokeStyle = `hsla(${cardHue}, 90%, 65%, 0.25)`;
+          ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy, pulse + 15, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Anim 15: Cross-hatch matrix dot layers
+        else if (animIndex === 15) {
+          ctx.fillStyle = `hsla(${cardHue}, 80%, 60%, 0.18)`;
+          for (let x = cx - 120; x <= cx + 120; x += 16) {
+            for (let y = 10; y < h; y += 16) {
+              const pulse = 1 + Math.sin(time + x * 0.02 + y * 0.02) * 1.5;
+              ctx.beginPath(); ctx.arc(x, y, pulse, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        }
+        // Anim 16: Mathematical Spirograph tracks
+        else if (animIndex === 16) {
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath();
+          const R = 32; const r = 12; const p = 8 + Math.sin(time) * 6;
+          for (let theta = 0; theta < Math.PI * 2; theta += 0.1) {
+            const x = cx + (R - r) * Math.cos(theta) + p * Math.cos(((R - r) * theta) / r);
+            const y = cy + (R - r) * Math.sin(theta) - p * Math.sin(((R - r) * theta) / r);
+            if (theta === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        // Anim 17: Chaos Lorenz attractor loop projections
+        else if (animIndex === 17) {
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 65%, 0.3)`;
+          ctx.beginPath();
+          let x = 0.1, y = 0, z = 0;
+          const dt = 0.01;
+          for (let i = 0; i < 40; i++) {
+            const dx = 10 * (y - x) * dt;
+            const dy = (x * (28 - z) - y) * dt;
+            const dz = (x * y - (8/3) * z) * dt;
+            x += dx; y += dy; z += dz;
+            const px = cx + x * 4 + Math.sin(time) * 15;
+            const py = cy + y * 2;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        // Anim 18: Orbiting triple atom electrons
+        else if (animIndex === 18) {
+          ctx.strokeStyle = `hsla(${cardHue}, 80%, 60%, 0.15)`;
+          ctx.beginPath(); ctx.ellipse(cx, cy, 55, 18, Math.PI / 4, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(cx, cy, 55, 18, -Math.PI / 4, 0, Math.PI * 2); ctx.stroke();
+          const a = time * 2.5;
+          ctx.fillStyle = secondaryColor;
+          ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 35, cy + Math.sin(a) * 12, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        // Anim 19: Digital audio visualizer bars
+        else if (animIndex === 19) {
+          ctx.fillStyle = `hsla(${cardHue}, 90%, 60%, 0.25)`;
+          for (let j = 0; j < 16; j++) {
+            const bx = cx - 110 + j * 14;
+            const bh = 10 + Math.sin(time * 3 + j * 0.8) * 18;
+            ctx.fillRect(bx, cy - bh / 2, 8, bh);
+          }
+        }
+        // Anim 20: Star burst vectors
+        else if (animIndex === 20) {
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 65%, 0.2)`;
+          for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+            const dist = 30 + Math.sin(time * 2 + a * 2) * 15;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist * 0.5); ctx.stroke();
+          }
+        }
+        // Anim 21: Expanding vector triangle boundaries
+        else if (animIndex === 21) {
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath();
+          const r = 25 + Math.sin(time) * 10;
+          for (let j = 0; j < 3; j++) {
+            const a = time + (j * Math.PI * 2 / 3);
+            const tx = cx + Math.cos(a) * r;
+            const ty = cy + Math.sin(a) * r * 0.65;
+            if (j === 0) ctx.moveTo(tx, ty);
+            else ctx.lineTo(tx, ty);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        // Anim 22: Flowing fluid vector fields
+        else if (animIndex === 22) {
+          ctx.fillStyle = `hsla(${cardHue}, 80%, 55%, 0.22)`;
+          for (let j = 0; j < 10; j++) {
+            const x = (time * 35 + j * 28) % w;
+            const y = cy + Math.sin(time + j) * 15;
+            ctx.fillRect(x, y, 6, 6);
+          }
+        }
+        // Anim 23: Hyperspace square tunnels
+        else if (animIndex === 23) {
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.15)`;
+          for (let s = 1; s <= 4; s++) {
+            const size = ((s * 20 + time * 25) % 100);
+            ctx.strokeRect(cx - size / 2, cy - size * 0.3, size, size * 0.6);
+          }
+        }
+        // Anim 24: Mathematical Lissajous figures
+        else if (animIndex === 24) {
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath();
+          for (let t = 0; t < Math.PI * 2; t += 0.05) {
+            const tx = cx + Math.sin(3 * t + time) * 55;
+            const ty = cy + Math.sin(2 * t) * 20;
+            if (t === 0) ctx.moveTo(tx, ty);
+            else ctx.lineTo(tx, ty);
+          }
+          ctx.stroke();
+        }
+        // Anim 25: Digital hyper-grid scrolling
+        else if (animIndex === 25) {
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.12)`;
+          const offset = (time * 15) % 20;
+          for (let y = 10; y < h; y += 20) {
+            ctx.beginPath(); ctx.moveTo(0, y + offset); ctx.lineTo(w, y + offset); ctx.stroke();
+          }
+        }
+        // Anim 26: Expanding targeted matrix crosshairs
+        else if (animIndex === 26) {
+          ctx.strokeStyle = primaryColor;
+          ctx.strokeRect(cx - 30, cy - 15, 60, 30);
+          ctx.beginPath();
+          ctx.moveTo(cx - 40, cy); ctx.lineTo(cx - 20, cy);
+          ctx.moveTo(cx + 20, cy); ctx.lineTo(cx + 40, cy);
+          ctx.stroke();
+          const sweep = cx - 30 + ((time * 80) % 60);
+          ctx.strokeStyle = secondaryColor;
+          ctx.beginPath(); ctx.moveTo(sweep, cy - 15); ctx.lineTo(sweep, cy + 15); ctx.stroke();
+        }
+        // Anim 27: Rising digital code matrix characters
+        else if (animIndex === 27) {
+          ctx.fillStyle = `hsla(${cardHue}, 90%, 65%, 0.28)`;
+          ctx.font = '8px monospace';
+          const chars = ['[', ']', '{', '}', '+', '=', '<', '>', 'X', 'Y', 'Z'];
+          for (let j = 0; j < 8; j++) {
+            const x = cx - 80 + j * 24;
+            const y = (h - (time * 35 + j * 8) % h) % h;
+            ctx.fillText(chars[(j + Math.floor(time)) % chars.length], x, y);
+          }
+        }
+        // Anim 28: Interactive gravitational target dots
+        else if (animIndex === 28) {
+          ctx.fillStyle = primaryColor;
+          ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.2)`;
+          const r = 25 + Math.sin(time) * 10;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Anim 29: Expanding matrix border loops
+        else {
+          ctx.strokeStyle = `hsla(${cardHue}, 90%, 65%, 0.25)`;
+          const boxSize = 80 + Math.sin(time * 1.5) * 20;
+          ctx.strokeRect(cx - boxSize / 2, cy - boxSize * 0.35, boxSize, boxSize * 0.7);
+        }
+      }
+
+      // ==========================================
+      // LAYOUTS BACKGROUND: 30 DISTINCT TECH GRIDS
+      // ==========================================
+      else if (category === 'layout') {
+        const layoutMode = index % 30;
+        ctx.fillStyle = `hsla(${cardHue}, 80%, 60%, 0.08)`;
+        const spacing = 12 + (layoutMode % 6);
+        const scrollOffset = (time * (10 + (layoutMode % 5))) % spacing;
+
+        if (layoutMode % 3 === 0) {
+          // Grid Dots
+          for (let x = 0; x < w; x += spacing) {
+            for (let y = 0; y < h; y += spacing) {
+              ctx.beginPath(); ctx.arc(x, (y + scrollOffset) % h, 1, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        } else if (layoutMode % 3 === 1) {
+          // Horizontal scanning grid slices
+          for (let y = 0; y < h; y += spacing) {
+            ctx.fillRect(0, (y + scrollOffset) % h, w, 1);
+          }
+        } else {
+          // Diagonal scanning crosshatch matrix
+          ctx.strokeStyle = `hsla(${cardHue}, 80%, 60%, 0.06)`;
+          for (let x = -h; x < w; x += spacing * 1.5) {
+            ctx.beginPath();
+            ctx.moveTo(x + scrollOffset, 0);
+            ctx.lineTo(x + scrollOffset + h, h);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // ==============================================
+      // 3D/FIBER PRESETS: 30 TOTALLY DIFFERENT MESH ENGINES
+      // ==============================================
+      else if (category === 'fiber3d') {
+        const mode = index % 30;
+
+        // Render standard mesh wireframe simulations based on mode (0 to 29)
+        // 3D Matrix Cube, Double Helix DNA, Sine Terrains, Attractors, Solar system orbits
+        if (mode === 0) {
+          // 3D wireframe mesh nodes linking
+          ctx.fillStyle = primaryColor;
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.25)`;
+          const points: {x: number, y: number}[] = [];
+          const count = 15;
+          for (let j = 0; j < count; j++) {
+            const angle = time * 0.8 + j * (Math.PI * 2 / count);
+            const rx = 60 + Math.sin(time * 0.4 + j) * 15;
+            const ry = 30 + Math.cos(time * 0.3 + j) * 10;
+            const x = cx + Math.cos(angle) * rx;
+            const y = cy + Math.sin(angle) * ry;
+            points.push({ x, y });
+            ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.beginPath();
+          for (let j = 0; j < points.length; j++) {
+            for (let k = j + 1; k < points.length; k++) {
+              const d = Math.hypot(points[j].x - points[k].x, points[j].y - points[k].y);
+              if (d < 45) {
+                ctx.moveTo(points[j].x, points[j].y);
+                ctx.lineTo(points[k].x, points[k].y);
+              }
+            }
+          }
+          ctx.stroke();
+        }
+        else if (mode === 1) {
+          // Spinning 3D Wireframe Perspective Cube
+          ctx.strokeStyle = primaryColor;
+          const size = 26;
+          const a = time * 0.8;
+          const cosA = Math.cos(a); const sinA = Math.sin(a);
+          const vertices = [
+            { x: -size, y: -size, z: -size }, { x: size, y: -size, z: -size },
+            { x: size, y: size, z: -size }, { x: -size, y: size, z: -size },
+            { x: -size, y: -size, z: size }, { x: size, y: -size, z: size },
+            { x: size, y: size, z: size }, { x: -size, y: size, z: size }
+          ];
+          const projected = vertices.map(v => {
+            let x1 = v.x * cosA - v.z * sinA;
+            let z1 = v.x * sinA + v.z * cosA;
+            let y2 = v.y * cosA - z1 * sinA;
+            let z2 = v.y * sinA + z1 * cosA;
+            const d = 200 / (200 + z2);
+            return { x: cx + x1 * d, y: cy + y2 * d };
+          });
+          const drawLine = (p1: number, p2: number, c: string) => {
+            ctx.strokeStyle = c;
+            ctx.beginPath(); ctx.moveTo(projected[p1].x, projected[p1].y); ctx.lineTo(projected[p2].x, projected[p2].y); ctx.stroke();
+          };
+          drawLine(0, 1, primaryColor); drawLine(1, 2, primaryColor); drawLine(2, 3, primaryColor); drawLine(3, 0, primaryColor);
+          drawLine(4, 5, secondaryColor); drawLine(5, 6, secondaryColor); drawLine(6, 7, secondaryColor); drawLine(7, 4, secondaryColor);
+          drawLine(0, 4, 'rgba(255,255,255,0.15)'); drawLine(1, 5, 'rgba(255,255,255,0.15)'); drawLine(2, 6, 'rgba(255,255,255,0.15)'); drawLine(3, 7, 'rgba(255,255,255,0.15)');
+        }
+        else if (mode === 2) {
+          // Double helix spiral strand
+          const count = 14;
+          for (let j = 0; j < count; j++) {
+            const t = j * 0.45 + time * 1.6;
+            const px = cx - 90 + j * 14;
+            const py1 = cy + Math.sin(t) * 22;
+            const py2 = cy - Math.sin(t) * 22;
+            ctx.strokeStyle = `hsla(${(cardHue + j * 8) % 360}, 80%, 60%, 0.3)`;
+            ctx.beginPath(); ctx.moveTo(px, py1); ctx.lineTo(px, py2); ctx.stroke();
+            ctx.fillStyle = primaryColor;
+            ctx.beginPath(); ctx.arc(px, py1, 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = secondaryColor;
+            ctx.beginPath(); ctx.arc(px, py2, 3.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        else if (mode === 3) {
+          // Overlapping wave terrains
+          for (let r = -2; r <= 2; r++) {
+            ctx.beginPath();
+            const yOffset = r * 10;
+            ctx.strokeStyle = `hsla(${cardHue}, 85%, ${50 + r * 6}%, ${0.65 - Math.abs(r) * 0.15})`;
+            for (let x = 10; x < w - 10; x += 8) {
+              const y = cy + yOffset + Math.sin(x * 0.03 + time * 1.5 + r * 0.45) * 12;
+              if (x === 10) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+        }
+        else if (mode === 4) {
+          // Spinning 3D Wireframe Torus Knot
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath();
+          const p = 3; const q = 5; const rad = 28;
+          for (let t = 0; t < Math.PI * 2; t += 0.02) {
+            const rOffset = rad + 10 * Math.sin(q * t + time * 1.6);
+            const x = cx + rOffset * Math.cos(p * t + time * 0.6);
+            const y = cy + rOffset * Math.sin(p * t + time * 0.6) * 0.55;
+            if (t === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        else if (mode === 5) {
+          // Gravitational particle vortex
+          const count = 30;
+          for (let j = 0; j < count; j++) {
+            const t = time * 0.85 + j * 0.18;
+            const d = 55 - (j * 1.6);
+            if (d < 2) continue;
+            const x = cx + Math.cos(t) * d;
+            const y = cy + Math.sin(t) * d * 0.5;
+            ctx.fillStyle = `hsla(${(cardHue + j * 6) % 360}, 85%, 60%, ${d / 55})`;
+            ctx.beginPath(); ctx.arc(x, y, 1.2 + d * 0.04, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        else if (mode === 6) {
+          // Dynamic gravity shooter fountain
+          for (let j = 0; j < 20; j++) {
+            const t = (time + j * 0.12) % 2;
+            const angle = -Math.PI / 2 + Math.sin(j * 8) * 0.35;
+            const speed = 1.8 + Math.cos(j) * 0.4;
+            const x = cx + Math.cos(angle) * (speed * t * 40);
+            const y = cy + Math.sin(angle) * (speed * t * 40) + (t * t * 18);
+            const op = 1 - (t / 2);
+            ctx.fillStyle = `hsla(${(cardHue + j * 15) % 360}, 95%, 65%, ${op})`;
+            ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        else if (mode === 7) {
+          // Pulse attractor plasma fields
+          ctx.fillStyle = `hsla(${cardHue}, 80%, 55%, 0.35)`;
+          for (let j = 0; j < 3; j++) {
+            const angle = time * 0.6 + j * (Math.PI * 2 / 3);
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(angle) * 16, cy + Math.sin(angle) * 8, 22 + Math.sin(time + j * 2) * 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        else if (mode === 8) {
+          // 3D wireframe cylinder rotation
+          ctx.strokeStyle = primaryColor;
+          ctx.lineWidth = 1;
+          for (let j = 0; j < 8; j++) {
+            const angle = time + j * (Math.PI / 4);
+            const x1 = cx + Math.cos(angle) * 40;
+            const y1 = cy - 20 + Math.sin(angle) * 10;
+            const x2 = cx + Math.cos(angle) * 40;
+            const y2 = cy + 20 + Math.sin(angle) * 10;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          }
+          // Ring bounds
+          ctx.beginPath(); ctx.ellipse(cx, cy - 20, 40, 10, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(cx, cy + 20, 40, 10, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        else if (mode === 9) {
+          // Orbiting satellites solar loop
+          ctx.strokeStyle = `hsla(${cardHue}, 80%, 60%, 0.25)`;
+          ctx.beginPath(); ctx.arc(cx, cy, 36, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = primaryColor;
+          ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill(); // Core sun
+          for (let j = 0; j < 3; j++) {
+            const a = time * 1.4 + (j * Math.PI * 2 / 3);
+            ctx.fillStyle = j === 0 ? secondaryColor : `hsl(${(cardHue + 180) % 360}, 90%, 60%)`;
+            ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 36, cy + Math.sin(a) * 36 * 0.6, 4.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        else if (mode === 10) {
+          // Spinning 3D double pyramids (Octahedron)
+          ctx.strokeStyle = primaryColor;
+          const a = time * 0.9;
+          const vertices = [
+            { x: 0, y: -30, z: 0 },
+            { x: 25 * Math.cos(a), y: 0, z: 25 * Math.sin(a) },
+            { x: 25 * Math.cos(a + Math.PI/2), y: 0, z: 25 * Math.sin(a + Math.PI/2) },
+            { x: 25 * Math.cos(a + Math.PI), y: 0, z: 25 * Math.sin(a + Math.PI) },
+            { x: 25 * Math.cos(a + 3*Math.PI/2), y: 0, z: 25 * Math.sin(a + 3*Math.PI/2) },
+            { x: 0, y: 30, z: 0 }
+          ];
+          const drawLine = (i1: number, i2: number) => {
+            ctx.beginPath();
+            ctx.moveTo(cx + vertices[i1].x, cy + vertices[i1].y);
+            ctx.lineTo(cx + vertices[i2].x, cy + vertices[i2].y);
+            ctx.stroke();
+          };
+          for (let j = 1; j <= 4; j++) {
+            drawLine(0, j); drawLine(5, j);
+            drawLine(j, j === 4 ? 1 : j + 1);
+          }
+        }
+        else if (mode === 11) {
+          // Interactive gravitational matrix dust
+          ctx.fillStyle = primaryColor;
+          for (let j = 0; j < 35; j++) {
+            const angle = j * 0.35 + time * 0.4;
+            const scale = 25 + Math.sin(time + j) * 8;
+            const x = cx + Math.cos(angle) * scale * 1.5;
+            const y = cy + Math.sin(angle) * scale * 0.55;
+            ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        else if (mode === 12) {
+          // Twisted ribbon DNA strands
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath();
+          for (let x = 10; x < w - 10; x += 10) {
+            const y = cy + Math.sin(x * 0.045 + time * 1.8) * 16;
+            if (x === 10) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        else if (mode === 13) {
+          // Waving digital coordinate vectors
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.15)`;
+          for (let x = cx - 80; x <= cx + 80; x += 15) {
+            ctx.beginPath(); ctx.moveTo(x, cy - 25); ctx.lineTo(x, cy + 25); ctx.stroke();
+          }
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath();
+          for (let x = cx - 80; x <= cx + 80; x += 8) {
+            const y = cy + Math.sin(x * 0.04 + time) * 12;
+            if (x === cx - 80) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        else if (mode === 14) {
+          // Starfield depth vortex
+          ctx.fillStyle = primaryColor;
+          for (let j = 0; j < 25; j++) {
+            const r = ((j * 15 + time * 35) % 150);
+            const angle = j * 0.45;
+            const size = 0.5 + r * 0.015;
+            ctx.beginPath(); ctx.arc(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r * 0.55, size, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        else if (mode === 15) {
+          // 3D Wireframe sphere coordinates
+          ctx.strokeStyle = primaryColor;
+          ctx.lineWidth = 1;
+          for (let j = 0; j < 4; j++) {
+            ctx.beginPath(); ctx.ellipse(cx, cy, 35, 35 - j * 8, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(cx, cy, 35 - j * 8, 35, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+        else if (mode === 16) {
+          // Twin sine helix loops
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath();
+          for (let x = 10; x < w - 10; x += 6) {
+            const y = cy + Math.sin(x * 0.05 + time) * 14;
+            if (x === 10) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = secondaryColor;
+          ctx.beginPath();
+          for (let x = 10; x < w - 10; x += 6) {
+            const y = cy + Math.cos(x * 0.05 + time) * 14;
+            if (x === 10) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        else if (mode === 17) {
+          // Matrix numeric coding drop cascades
+          ctx.fillStyle = `hsla(${cardHue}, 90%, 60%, 0.85)`;
+          ctx.font = '8px monospace';
+          for (let col = 0; col < 10; col++) {
+            const x = cx - 90 + col * 20;
+            const y = (time * 55 + col * 12) % h;
+            ctx.fillText(Math.random() > 0.5 ? '1' : '0', x, y);
+          }
+        }
+        else if (mode === 18) {
+          // Spanning 3D rotating capsule
+          ctx.strokeStyle = primaryColor;
+          const a = time * 0.8;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 36, 12, a, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 36, 12, a + Math.PI/2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        else if (mode === 19) {
+          // Dynamic spirograph oscilloscope
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath();
+          const R = 30; const r = 18; const p = 12 * Math.sin(time);
+          for (let t = 0; t < Math.PI * 4; t += 0.08) {
+            const tx = cx + (R - r) * Math.cos(t) + p * Math.cos(((R - r) * t) / r + time);
+            const ty = cy + (R - r) * Math.sin(t) - p * Math.sin(((R - r) * t) / r + time);
+            if (t === 0) ctx.moveTo(tx, ty);
+            else ctx.lineTo(tx, ty);
+          }
+          ctx.stroke();
+        }
+        else if (mode === 20) {
+          // Rotating interactive wireframe tetrahedron
+          ctx.strokeStyle = primaryColor;
+          const a = time * 0.7;
+          const vertices = [
+            { x: 0, y: -24, z: 0 },
+            { x: 24 * Math.cos(a), y: 12, z: 24 * Math.sin(a) },
+            { x: 24 * Math.cos(a + 2*Math.PI/3), y: 12, z: 24 * Math.sin(a + 2*Math.PI/3) },
+            { x: 24 * Math.cos(a + 4*Math.PI/3), y: 12, z: 24 * Math.sin(a + 4*Math.PI/3) }
+          ];
+          const drawLine = (i1: number, i2: number) => {
+            ctx.beginPath(); ctx.moveTo(cx + vertices[i1].x, cy + vertices[i1].y); ctx.lineTo(cx + vertices[i2].x, cy + vertices[i2].y); ctx.stroke();
+          };
+          drawLine(0, 1); drawLine(0, 2); drawLine(0, 3);
+          drawLine(1, 2); drawLine(2, 3); drawLine(3, 1);
+        }
+        else if (mode === 21) {
+          // Hyper-pulsating concentric square loops
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.22)`;
+          for (let j = 0; j < 3; j++) {
+            const box = ((j * 30 + time * 35) % 90);
+            ctx.strokeRect(cx - box / 2, cy - box * 0.35, box, box * 0.7);
+          }
+        }
+        else if (mode === 22) {
+          // Helix DNA twisting dots
+          const count = 16;
+          for (let j = 0; j < count; j++) {
+            const t = j * 0.4 + time * 1.5;
+            const px = cx - 100 + j * 13;
+            const py = cy + Math.sin(t) * 18;
+            ctx.fillStyle = `hsla(${(cardHue + j * 10) % 360}, 90%, 60%, 0.8)`;
+            ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        else if (mode === 23) {
+          // Dynamic wavy sound tracks
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath();
+          for (let x = 10; x < w - 10; x += 10) {
+            const y = cy + Math.sin(x * 0.05 + time) * (5 + Math.sin(time) * 10);
+            if (x === 10) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        else if (mode === 24) {
+          // Lorenz attractor fractal loops
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath();
+          let x = 0.1, y = 0, z = 0;
+          const dt = 0.015;
+          for (let i = 0; i < 30; i++) {
+            const dx = 10 * (y - x) * dt;
+            const dy = (x * (28 - z) - y) * dt;
+            const dz = (x * y - (8/3) * z) * dt;
+            x += dx; y += dy; z += dz;
+            const px = cx + x * 3.5;
+            const py = cy + y * 1.8 + Math.cos(time) * 10;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        else if (mode === 25) {
+          // Expanding target vector coordinates
+          ctx.strokeStyle = primaryColor;
+          ctx.beginPath(); ctx.arc(cx, cy, 28, 0, Math.PI * 2); ctx.stroke();
+          const sweep = time * 1.8;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(sweep) * 28, cy + Math.sin(sweep) * 28); ctx.stroke();
+        }
+        else if (mode === 26) {
+          // Triple layer floating particle shells
+          ctx.fillStyle = primaryColor;
+          for (let j = 0; j < 3; j++) {
+            const a = time * 1.2 + j * (Math.PI * 2 / 3);
+            ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 32, cy + Math.sin(a) * 15, 5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        else if (mode === 27) {
+          // Cyberpunk matrix grid scanner lines
+          ctx.strokeStyle = `hsla(${cardHue}, 85%, 60%, 0.15)`;
+          for (let x = cx - 80; x <= cx + 80; x += 20) {
+            ctx.beginPath(); ctx.moveTo(x, cy - 25); ctx.lineTo(x, cy + 25); ctx.stroke();
+          }
+          const sweep = cy - 25 + ((time * 30) % 50);
+          ctx.strokeStyle = secondaryColor;
+          ctx.beginPath(); ctx.moveTo(cx - 80, sweep); ctx.lineTo(cx + 80, sweep); ctx.stroke();
+        }
+        else if (mode === 28) {
+          // Spiral orbital stellar loop
+          ctx.fillStyle = primaryColor;
+          for (let j = 0; j < 18; j++) {
+            const a = time * 1.5 + j * 0.45;
+            const r = j * 2.2;
+            ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.65, 2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        else {
+          // Morphing plasma mesh nodes
+          ctx.fillStyle = `hsla(${cardHue}, 80%, 55%, 0.28)`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 24 + Math.sin(time) * 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      animFrame = requestAnimationFrame(render);
+    };
+
+    render();
+    return () => cancelAnimationFrame(animFrame);
+  }, [category, index, cardHue, primaryColor, secondaryColor]);
+
+  // RENDERS 30 STRUCTURALLY DISTINCT NAVBAR SHAPES & LAYOUTS
+  if (category === 'navbar') {
+    const shapeMode = index % 30;
+
+    return (
+      <div style={{ padding: '0', background: '#090a12', borderRadius: '12px', height: '140px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+        {/* Dynamic Procedural Background Canvas */}
+        <canvas
+          ref={canvasRef}
+          width={400}
+          height={140}
+          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none' }}
+        />
+
+        {/* 30 ARCHITECTURALLY DIFFERENT NAVBAR SHAPES */}
+        {/* Shape 0: Frosted Capsule Pill */}
+        {shapeMode === 0 && (
+          <div style={{ width: '90%', height: '48px', background: 'rgba(255,255,255,0.03)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', boxShadow: '0 8px 32px rgba(0,0,0,0.3)', zIndex: 2, position: 'relative' }}>
+            <div style={{ fontWeight: 800, color: 'white', fontSize: '10px' }}>💊 CAPSULE-{index}</div>
+            <div style={{ display: 'flex', gap: '8px', fontSize: '9px', color: 'rgba(255,255,255,0.5)', fontWeight: 600 }}>
+              <span style={{ color: 'white' }}>Link1</span>
+              <span>Link2</span>
+            </div>
+            <button style={{ padding: '4px 10px', borderRadius: '12px', background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`, border: 'none', color: 'white', fontSize: '9px', fontWeight: 700 }}>Action</button>
+          </div>
+        )}
+
+        {/* Shape 1: Slim Border Bottom Header */}
+        {shapeMode === 1 && (
+          <div style={{ width: '100%', height: '42px', background: 'rgba(7, 8, 13, 0.85)', borderBottom: `2px solid ${primaryColor}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', zIndex: 2, position: 'absolute', top: 0 }}>
+            <div style={{ fontWeight: 800, color: 'white', fontSize: '10px', letterSpacing: '1px' }}>➖ SLIM-{index}</div>
+            <div style={{ display: 'flex', gap: '12px', fontSize: '9px', color: 'white', fontWeight: 500 }}>
+              <span>Home</span>
+              <span>Blog</span>
+              <span>Rates</span>
+            </div>
+          </div>
+        )}
+
+        {/* Shape 2: Left Control Sidebar Dock */}
+        {shapeMode === 2 && (
+          <div style={{ width: '42px', height: '90%', background: 'rgba(18, 20, 36, 0.9)', borderRight: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', zIndex: 2, position: 'absolute', left: '10px', boxShadow: '5px 0 15px rgba(0,0,0,0.5)' }}>
+            <div style={{ fontWeight: 800, color: primaryColor, fontSize: '12px' }}>⚓</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '10px' }}>
+              <span>🏠</span>
+              <span>📦</span>
+              <span>⚙️</span>
+            </div>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: secondaryColor }}></div>
+          </div>
+        )}
+
+        {/* Shape 3: Cyber-Neon Square Box */}
+        {shapeMode === 3 && (
+          <div style={{ width: '88%', height: '52px', background: 'rgba(7,8,13,0.9)', border: `2px double ${primaryColor}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', zIndex: 2, position: 'relative', boxShadow: `0 0 15px ${primaryGlow}` }}>
+            <div style={{ fontWeight: 800, color: 'white', fontSize: '11px', textShadow: `0 0 8px ${primaryColor}` }}>⚡ CYBER-{index}</div>
+            <div style={{ display: 'flex', gap: '10px', fontSize: '8px', color: '#00ffcc', fontWeight: 700, textTransform: 'uppercase' }}>
+              <span>[Main]</span>
+              <span>[Docs]</span>
+            </div>
+            <button style={{ padding: '4px 8px', background: 'transparent', border: `1px solid ${secondaryColor}`, color: secondaryColor, fontSize: '9px', fontWeight: 700, cursor: 'pointer' }}>INIT</button>
+          </div>
+        )}
+
+        {/* Shape 4: Split Header Center Brand */}
+        {shapeMode === 4 && (
+          <div style={{ width: '92%', height: '46px', background: 'rgba(20,20,30,0.8)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', padding: '0 15px', zIndex: 2, position: 'relative' }}>
+            <div style={{ display: 'flex', gap: '8px', fontSize: '9px', color: 'rgba(255,255,255,0.6)' }}>
+              <span>About</span>
+              <span>Blog</span>
+            </div>
+            <div style={{ fontWeight: 800, color: 'white', fontSize: '12px', background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>🎯 SPLIT-{index}</div>
+            <div style={{ display: 'flex', gap: '8px', fontSize: '9px', color: 'rgba(255,255,255,0.6)', justifyContent: 'flex-end' }}>
+              <span>Shop</span>
+              <span>Contact</span>
+            </div>
+          </div>
+        )}
+
+        {/* Shape 5: Neo-Brutalist Thick Offset Block */}
+        {shapeMode === 5 && (
+          <div style={{ width: '85%', height: '48px', background: '#1e293b', border: '2px solid white', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', zIndex: 2, position: 'relative', boxShadow: `4px 4px 0px ${primaryColor}` }}>
+            <div style={{ fontWeight: 900, color: 'white', fontSize: '11px' }}>📟 RAW-{index}</div>
+            <div style={{ display: 'flex', gap: '10px', fontSize: '9px', color: 'white', fontWeight: 800 }}>
+              <u>index</u>
+              <u>items</u>
+            </div>
+            <button style={{ padding: '3px 8px', background: 'white', border: '1.5px solid black', color: 'black', fontSize: '9px', fontWeight: 900 }}>BUY</button>
+          </div>
+        )}
+
+        {/* Shape 6: Double-Decker Deck Header */}
+        {shapeMode === 6 && (
+          <div style={{ width: '92%', height: '58px', background: 'rgba(15,15,25,0.85)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', display: 'flex', flexDirection: 'column', padding: '4px 10px', zIndex: 2, position: 'relative', gap: '4px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '2px', fontSize: '8px', color: 'rgba(255,255,255,0.4)' }}>
+              <span>System active</span>
+              <span>metric: {index * 3}%</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontWeight: 800, color: 'white', fontSize: '10px' }}>🥞 DECK-{index}</div>
+              <div style={{ display: 'flex', gap: '6px', fontSize: '8px', color: primaryColor, fontWeight: 700 }}>
+                <span>[Dashboard]</span>
+                <span>[Settings]</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Shape 7: Radial Hover Anchor Hub */}
+        {shapeMode === 7 && (
+          <div 
+            onMouseEnter={() => setRadialHover(true)}
+            onMouseLeave={() => setRadialHover(false)}
+            style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, position: 'relative' }}
+          >
+            {['🏠', '💬', '⚙️'].map((ico, idxOffset) => {
+              const angle = (idxOffset * 45 * Math.PI) / 180;
+              const radius = radialHover ? 40 : 0;
+              const tx = Math.cos(angle) * radius;
+              const ty = Math.sin(angle) * radius;
+              return (
+                <div
+                  key={idxOffset}
+                  style={{
+                    position: 'absolute',
+                    width: '26px',
+                    height: '26px',
+                    borderRadius: '50%',
+                    background: '#1d2038',
+                    border: `1.5px solid ${primaryColor}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '11px',
+                    transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                    transform: `translate(${tx}px, ${ty}px) scale(${radialHover ? 1 : 0})`,
+                    opacity: radialHover ? 1 : 0,
+                    boxShadow: `0 0 10px ${primaryGlow}`,
+                    zIndex: 5
+                  }}
+                >
+                  {ico}
+                </div>
+              );
+            })}
+            <button
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '50%',
+                background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
+                border: 'none',
+                color: 'white',
+                fontSize: '15px',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                boxShadow: `0 0 12px ${primaryGlow}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 10,
+                transform: radialHover ? 'rotate(135deg)' : 'none',
+                transition: 'transform 0.4s ease'
+              }}
+            >
+              +
+            </button>
+          </div>
+        )}
+
+        {/* Shape 8: Top Floating Flag Dock */}
+        {shapeMode === 8 && (
+          <div style={{ width: '80%', height: '40px', background: 'rgba(10,12,22,0.9)', border: `1px solid ${primaryColor}`, borderTop: 'none', borderRadius: '0 0 12px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', zIndex: 2, position: 'absolute', top: 0 }}>
+            <div style={{ fontWeight: 800, color: 'white', fontSize: '9px' }}>⛳ FLAG-{index}</div>
+            <div style={{ display: 'flex', gap: '8px', fontSize: '8px', color: 'rgba(255,255,255,0.6)' }}>
+              <span>Setup</span>
+              <span>License</span>
+            </div>
+          </div>
+        )}
+
+        {/* Shape 9: Neomorphic Soft Pill */}
+        {shapeMode === 9 && (
+          <div style={{ width: '86%', height: '48px', background: '#0a0c16', borderRadius: '30px', boxShadow: `inset 3px 3px 6px rgba(0,0,0,0.8), inset -3px -3px 6px ${primaryGlow}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 18px', zIndex: 2, position: 'relative' }}>
+            <div style={{ fontWeight: 800, color: primaryColor, fontSize: '10px' }}>🔵 SOFT-{index}</div>
+            <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.4)' }}>Settings Tab</span>
+          </div>
+        )}
+
+        {/* Shape 10: Diagonal Slice Cyber Header */}
+        {shapeMode === 10 && (
+          <div style={{ width: '92%', height: '44px', background: 'rgba(15,17,30,0.95)', border: `1px solid ${primaryColor}`, clipPath: 'polygon(0% 0%, 90% 0%, 100% 100%, 10% 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px', zIndex: 2, position: 'relative', padding: '0 30px' }}>
+            <div style={{ fontWeight: 800, color: 'white', fontSize: '10px' }}>📐 CLIP-{index}</div>
+            <div style={{ display: 'flex', gap: '8px', fontSize: '8px', color: 'rgba(255,255,255,0.6)' }}>
+              <span>Dashboard</span>
+              <span>Settings</span>
+            </div>
+          </div>
+        )}
+
+        {/* Shape 11: Bento Header Block */}
+        {shapeMode === 11 && (
+          <div style={{ width: '94%', height: '54px', display: 'grid', gridTemplateColumns: '80px 1fr 60px', gap: '6px', zIndex: 2, position: 'relative' }}>
+            <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: primaryColor, fontWeight: 800 }}>BENTO</div>
+            <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 10px', fontSize: '8px', color: 'white' }}>
+              <span>Main Panel</span>
+              <span>Active</span>
+            </div>
+            <div style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`, borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>⚡</div>
+          </div>
+        )}
+
+        {/* Shape 12: Minimal Anchor Dots */}
+        {shapeMode === 12 && (
+          <div style={{ width: '90%', height: '40px', background: 'transparent', border: '1px dashed rgba(255,255,255,0.15)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 15px', zIndex: 2, position: 'relative' }}>
+            <span style={{ fontSize: '10px', fontWeight: 800, color: 'white' }}>⚪ DOTS-{index}</span>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: primaryColor }}></span>
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: secondaryColor }}></span>
+            </div>
+          </div>
+        )}
+
+        {/* Shape 13: Neon Border Glow Frame */}
+        {shapeMode === 13 && (
+          <div style={{ width: '88%', height: '48px', background: '#0a0c16', border: `1.5px solid ${primaryColor}`, borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', zIndex: 2, position: 'relative', boxShadow: `0 0 15px ${primaryGlow}` }}>
+            <div style={{ fontWeight: 800, color: 'white', fontSize: '10px' }}>🎇 GLOW-{index}</div>
+            <button style={{ padding: '3px 8px', borderRadius: '8px', background: 'transparent', border: `1px solid ${secondaryColor}`, color: secondaryColor, fontSize: '8px', fontWeight: 700 }}>Run</button>
+          </div>
+        )}
+
+        {/* Shape 14: Center Capsule Float */}
+        {shapeMode === 14 && (
+          <div style={{ width: '70%', height: '42px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px', zIndex: 2, position: 'relative' }}>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: primaryColor }}></div>
+            <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>CENTER-{index}</span>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: secondaryColor }}></div>
+          </div>
+        )}
+
+        {/* Shape 15: Grid Split Panels */}
+        {shapeMode === 15 && (
+          <div style={{ width: '92%', height: '52px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', zIndex: 2, position: 'relative' }}>
+            <div style={{ background: 'rgba(18,20,36,0.9)', borderLeft: `3px solid ${primaryColor}`, borderRadius: '4px', padding: '6px', display: 'flex', alignItems: 'center', fontSize: '8px', color: 'white' }}>Panel Left</div>
+            <div style={{ background: 'rgba(18,20,36,0.9)', borderRight: `3px solid ${secondaryColor}`, borderRadius: '4px', padding: '6px', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', fontSize: '8px', color: 'white' }}>Panel Right</div>
+          </div>
+        )}
+
+        {/* Shape 16: Cyber HUD Frame */}
+        {shapeMode === 16 && (
+          <div style={{ width: '88%', height: '48px', background: 'rgba(5,5,10,0.85)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', zIndex: 2, position: 'relative' }}>
+            <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '4px', background: primaryColor }}></div>
+            <div style={{ position: 'absolute', bottom: 0, right: 0, width: '4px', height: '4px', background: secondaryColor }}></div>
+            <span style={{ fontSize: '9px', fontWeight: 800, color: 'white', letterSpacing: '2px' }}>🖥️ HUD-{index}</span>
+            <span style={{ fontSize: '8px', color: primaryColor }}>ACTIVE</span>
+          </div>
+        )}
+
+        {/* Shape 17: Double Border Wireframe */}
+        {shapeMode === 17 && (
+          <div style={{ width: '90%', height: '44px', background: 'transparent', border: `1px solid ${primaryColor}`, padding: '2px', borderRadius: '4px', zIndex: 2, position: 'relative' }}>
+            <div style={{ width: '100%', height: '100%', background: 'rgba(10,12,22,0.9)', border: `1px solid ${secondaryColor}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 10px' }}>
+              <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>🔲 WIRE-{index}</span>
+              <span style={{ fontSize: '8px', color: 'rgba(255,255,255,0.4)' }}>v{index}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Shape 18: Left Logo Segment Dock */}
+        {shapeMode === 18 && (
+          <div style={{ width: '92%', height: '46px', background: 'rgba(15,15,25,0.85)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', display: 'flex', alignItems: 'center', padding: '0 12px', gap: '15px', zIndex: 2, position: 'relative' }}>
+            <div style={{ background: primaryColor, color: 'white', padding: '3px 8px', borderRadius: '4px', fontSize: '9px', fontWeight: 900 }}>LOGO</div>
+            <div style={{ display: 'flex', gap: '8px', fontSize: '8px', color: 'rgba(255,255,255,0.6)' }}>
+              <span>Index</span>
+              <span>Logs</span>
+            </div>
+          </div>
+        )}
+
+        {/* Shape 19: Vertical Anchor Sidebar RIGHT */}
+        {shapeMode === 19 && (
+          <div style={{ width: '42px', height: '90%', background: 'rgba(18, 20, 36, 0.9)', borderLeft: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', zIndex: 2, position: 'absolute', right: '10px', boxShadow: '-5px 0 15px rgba(0,0,0,0.5)' }}>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: primaryColor }}></div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '10px' }}>
+              <span>📊</span>
+              <span>💾</span>
+              <span>🔒</span>
+            </div>
+            <div style={{ fontWeight: 800, color: secondaryColor, fontSize: '12px' }}>⚙️</div>
+          </div>
+        )}
+
+        {/* Shape 20: Floating Capsule Pill Borderless */}
+        {shapeMode === 20 && (
+          <div style={{ width: '85%', height: '44px', background: 'rgba(255,255,255,0.03)', borderRadius: '22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 18px', zIndex: 2, position: 'relative' }}>
+            <div style={{ fontWeight: 800, color: primaryColor, fontSize: '10px' }}>🚀 SHUTTLE-{index}</div>
+            <div style={{ display: 'flex', gap: '8px', fontSize: '8px', color: 'white' }}>
+              <span>Home</span>
+              <span>Pricing</span>
+            </div>
+          </div>
+        )}
+
+        {/* Shape 21: Full Width Minimal Slim */}
+        {shapeMode === 21 && (
+          <div style={{ width: '100%', height: '36px', background: 'rgba(7, 8, 13, 0.9)', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '20px', zIndex: 2, position: 'absolute', top: 0 }}>
+            <span style={{ fontSize: '9px', fontWeight: 600, color: primaryColor }}>⚡ STICKY HEADER</span>
+            <span style={{ fontSize: '8px', color: 'rgba(255,255,255,0.4)' }}>Scroll spying active</span>
+          </div>
+        )}
+
+        {/* Shape 22: Neomorphic Dark Box */}
+        {shapeMode === 22 && (
+          <div style={{ width: '84%', height: '50px', background: '#0a0c16', borderRadius: '8px', boxShadow: `3px 3px 6px rgba(0,0,0,0.9), -3px -3px 6px ${primaryGlow}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', zIndex: 2, position: 'relative' }}>
+            <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>🔳 DARKBOX-{index}</span>
+            <span style={{ fontSize: '8px', color: primaryColor }}>ENABLED</span>
+          </div>
+        )}
+
+        {/* Shape 23: Retro Console Line */}
+        {shapeMode === 23 && (
+          <div style={{ width: '92%', height: '48px', background: '#020205', border: '1px solid #00ff66', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', zIndex: 2, position: 'relative', fontFamily: 'monospace' }}>
+            <div style={{ color: '#00ff6 green', fontSize: '9px' }}>&gt; CONSOLE v{index}</div>
+            <div style={{ fontSize: '8px', color: '#00ff66' }}>[ ONLINE ]</div>
+          </div>
+        )}
+
+        {/* Shape 24: Trapezoid Diagonal Slice */}
+        {shapeMode === 24 && (
+          <div style={{ width: '85%', height: '44px', background: 'rgba(18, 20, 36, 0.95)', border: `1px solid ${primaryColor}`, clipPath: 'polygon(5% 0%, 95% 0%, 100% 100%, 0% 100%)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 25px', zIndex: 2, position: 'relative' }}>
+            <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>📐 TRAP-{index}</span>
+            <span style={{ fontSize: '8px', color: secondaryColor }}>DESIGN</span>
+          </div>
+        )}
+
+        {/* Shape 25: Triple Grid Bento Slots */}
+        {shapeMode === 25 && (
+          <div style={{ width: '92%', height: '50px', display: 'grid', gridTemplateColumns: '1fr 1.2fr 1fr', gap: '5px', zIndex: 2, position: 'relative' }}>
+            <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: 'white' }}>L</div>
+            <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: primaryColor, fontWeight: 700 }}>CENTER-{index}</div>
+            <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: 'white' }}>R</div>
+          </div>
+        )}
+
+        {/* Shape 26: Dashed Circular Hub */}
+        {shapeMode === 26 && (
+          <div style={{ width: '90%', height: '46px', background: 'rgba(10,12,22,0.9)', border: `1px dashed ${primaryColor}`, borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', zIndex: 2, position: 'relative' }}>
+            <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>🌀 VORTEX-{index}</span>
+            <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: secondaryColor }}></div>
+          </div>
+        )}
+
+        {/* Shape 27: Right Segmented Arrow Box */}
+        {shapeMode === 27 && (
+          <div style={{ width: '92%', height: '46px', background: 'rgba(15,15,25,0.9)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', zIndex: 2, position: 'relative' }}>
+            <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>🏹 ARROW-{index}</span>
+            <div style={{ padding: '3px 8px', background: primaryColor, color: 'white', borderRadius: '4px', fontSize: '8px', fontWeight: 900 }}>NEXT &rarr;</div>
+          </div>
+        )}
+
+        {/* Shape 28: Glassmorphic Floating Top Bar */}
+        {shapeMode === 28 && (
+          <div style={{ width: '90%', height: '42px', background: 'rgba(255,255,255,0.02)', backdropFilter: 'blur(15px)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', zIndex: 2, position: 'absolute', top: '10px' }}>
+            <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>🔮 GLASS-{index}</span>
+            <div style={{ display: 'flex', gap: '8px', fontSize: '8px', color: primaryColor }}>
+              <span>Home</span>
+              <span>About</span>
+            </div>
+          </div>
+        )}
+
+        {/* Shape 29: Thick Raw Border Brutalist */}
+        {shapeMode === 29 && (
+          <div style={{ width: '84%', height: '46px', background: '#0f172a', border: '3.5px solid white', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', zIndex: 2, position: 'relative' }}>
+            <span style={{ fontSize: '10px', fontWeight: 900, color: 'white' }}>🔋 BATTERY-{index}</span>
+            <button style={{ padding: '2px 8px', background: 'white', border: '2px solid black', color: 'black', fontSize: '8px', fontWeight: 900 }}>ON</button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Renders Card Grid Sandbox layout
+  if (category === 'layout') {
+    return (
+      <div style={{ padding: '24px 15px', background: '#090a12', borderRadius: '12px', height: '140px', display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative', overflow: 'hidden' }}>
+        <canvas
+          ref={canvasRef}
+          width={400}
+          height={140}
+          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none' }}
+        />
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', width: '100%', zIndex: 2, position: 'relative' }}>
+          {[0, 1, 2].map(i => (
+            <div
+              key={i}
+              onMouseEnter={() => setHoveredIndex(i)}
+              onMouseLeave={() => setHoveredIndex(null)}
+              style={{
+                padding: '10px 8px',
+                background: 'rgba(18, 20, 36, 0.9)',
+                borderRadius: '8px',
+                border: `1px solid ${hoveredIndex === i ? primaryColor : 'rgba(255,255,255,0.03)'}`,
+                boxShadow: hoveredIndex === i ? `0 0 12px ${primaryGlow}` : 'none',
+                transform: hoveredIndex === i ? 'translateY(-3px)' : 'none',
+                transition: 'all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)',
+                cursor: 'pointer',
+                textAlign: 'center'
+              }}
+            >
+              <div style={{ fontSize: '11px', marginBottom: '3px' }}>{getIcon(i)}</div>
+              <div style={{ fontSize: '9px', fontWeight: 700, color: hoveredIndex === i ? primaryColor : 'white', transition: 'color 0.2s' }}>Cell-{index + i}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // 3D/FIBER CANVAS RENDERING BLOCK (30 distinct simulation modes)
+  return (
+    <div style={{ padding: '10px', background: '#05060a', borderRadius: '12px', height: '140px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+      <canvas
+        ref={canvasRef}
+        width={380}
+        height={100}
+        style={{ width: '100%', height: '100px', display: 'block', borderRadius: '8px', zIndex: 2 }}
+      />
+      <div style={{ fontSize: '9px', color: 'rgba(255,255,255,0.4)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px', zIndex: 3 }}>
+        <span style={{ color: primaryColor }}>●</span>
+        <span>R3F Canvas Preset Engine #{index % 30 + 1}</span>
+      </div>
+    </div>
+  );
+}

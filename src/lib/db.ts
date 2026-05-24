@@ -33,7 +33,9 @@ interface MockState {
 // Preloaded mock data for offline simulation
 const mockDb: MockState = {
   users: [
-    { id: 1, email: 'client@example.com', password_hash: '123456', company_name: 'Super Hair Salon', role: 'client' }
+    { id: 1, email: 'starter@example.com', password_hash: 'starter123', company_name: 'Alpha Agency', role: 'client', plan: 'starter' },
+    { id: 2, email: 'agency@example.com', password_hash: 'agency123', company_name: 'Ultra Web Craft LLC', role: 'client', plan: 'agency' },
+    { id: 3, email: 'admin@webcraft.io', password_hash: 'admin123', company_name: 'WebCraft HQ', role: 'admin', plan: 'agency' }
   ],
   websites: [
     {

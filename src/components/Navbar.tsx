@@ -49,10 +49,11 @@ export default function Navbar() {
         </Link>
       </div>
 
-      <nav style={{ display: 'flex', gap: '30px' }}>
+      <nav style={{ display: 'flex', gap: '30px', alignItems: 'center' }}>
         <a href="#features" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Features</a>
         <a href="#templates" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Templates</a>
         <a href="#pricing" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Pricing</a>
+        <Link href="/marketplace" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Code Packages</Link>
       </nav>
 
       <div style={{ display: 'flex', gap: '15px' }}>

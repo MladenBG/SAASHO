@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, 
   Wrench, 
+  Package,
   Globe, 
   Server, 
   MessageSquare,
@@ -18,6 +19,7 @@ export default function Sidebar() {
   const menuItems = [
     { name: 'Overview', path: '/dashboard', icon: LayoutDashboard },
     { name: 'Website Builder', path: '/dashboard/builder', icon: Wrench },
+    { name: 'Code Packages', path: '/dashboard/marketplace', icon: Package },
     { name: 'Domains & SSL', path: '/dashboard/domains', icon: Globe },
     { name: 'Hosting Reseller', path: '/dashboard/hosting', icon: Server },
     { name: 'Support Inbox', path: '/dashboard/chat', icon: MessageSquare },

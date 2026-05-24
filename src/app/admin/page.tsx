@@ -3,6 +3,8 @@ import { query } from '@/lib/db';
 import GlassCard from '@/components/GlassCard';
 import Link from 'next/link';
 import AdminChatPanel from '@/components/AdminChatPanel';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { 
   ShieldAlert, 
   MessageSquare, 
@@ -16,12 +18,90 @@ import {
   ArrowLeft,
   Activity,
   CheckCircle,
-  ExternalLink
+  ExternalLink,
+  Lock
 } from 'lucide-react';
 
 export const revalidate = 0;
 
 export default async function AdminPortal() {
+  // 1. Secure Server-Side Authorization Checks
+  const cookieStore = cookies();
+  const sessionCookie = cookieStore.get('auth_session');
+
+  if (!sessionCookie || !sessionCookie.value) {
+    redirect('/login');
+  }
+
+  const session = JSON.parse(sessionCookie.value);
+
+  if (session.role !== 'admin') {
+    // Render a stunning 403 Access Denied page
+    return (
+      <div 
+        style={{
+          minHeight: '100vh',
+          background: '#040508',
+          backgroundImage: 'radial-gradient(circle at 50% 30%, rgba(239, 68, 68, 0.1) 0%, transparent 50%)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px',
+          fontFamily: "'Outfit', sans-serif"
+        }}
+      >
+        <div style={{ width: '100%', maxWidth: '480px', textAlign: 'center' }}>
+          <GlassCard glow glowColor="pink" style={{ padding: '40px' }}>
+            <div 
+              style={{
+                width: '60px',
+                height: '60px',
+                borderRadius: '50%',
+                background: 'rgba(239, 68, 68, 0.1)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#ef4444',
+                margin: '0 auto 20px',
+                boxShadow: '0 0 20px rgba(239, 68, 68, 0.2)'
+              }}
+            >
+              <Lock size={30} />
+            </div>
+            
+            <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'white', marginBottom: '10px' }}>
+              403 - Access Denied
+            </h1>
+            
+            <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6, marginBottom: '30px' }}>
+              This portal context is restricted exclusively to system administrators. Your account (`{session.email}`) does not possess active credentials for this scope.
+            </p>
+
+            <Link
+              href="/dashboard"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '12px 24px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                color: 'white',
+                fontWeight: 600,
+                textDecoration: 'none',
+                boxShadow: 'var(--shadow-neon)',
+                transition: 'var(--transition)'
+              }}
+            >
+              <ArrowLeft size={16} /> Return to Dashboard
+            </Link>
+          </GlassCard>
+        </div>
+      </div>
+    );
+  }
   let websitesCount = 0;
   let domainsCount = 0;
   let serversCount = 0;

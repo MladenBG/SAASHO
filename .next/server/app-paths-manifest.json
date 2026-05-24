@@ -1,1 +1,6 @@
-{}
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/auth/me/route": "app/api/auth/me/route.js",
+  "/dashboard/builder/page": "app/dashboard/builder/page.js",
+  "/dashboard/page": "app/dashboard/page.js"
+}
