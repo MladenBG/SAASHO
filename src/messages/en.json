@@ -1,0 +1,20 @@
+{
+  "common": {
+    "welcome": "Welcome back to Melting Host!",
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "logout": "Logout",
+    "admin_portal": "Admin Portal"
+  },
+  "auth": {
+    "login": "Sign In",
+    "register": "Create Account",
+    "email": "Email Address",
+    "password": "Password",
+    "first_name": "First Name",
+    "last_name": "Surname",
+    "country": "Country",
+    "town": "Town",
+    "company_name": "Agency / Company Name"
+  }
+}

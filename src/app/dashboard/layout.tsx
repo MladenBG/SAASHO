@@ -3,23 +3,28 @@ import Sidebar from '@/components/Sidebar';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // Secure server-side session check
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('auth_session');
-
-  if (!sessionCookie || !sessionCookie.value) {
-    redirect('/login');
+  let isAdmin = false;
+  
+  if (sessionCookie && sessionCookie.value) {
+    try {
+      const session = JSON.parse(sessionCookie.value);
+      isAdmin = session.role === 'admin';
+    } catch (e) {
+      // Ignore parse error
+    }
   }
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', background: 'var(--bg-dark, #07080d)' }}>
       {/* Persistent Left Sidebar */}
-      <Sidebar />
+      <Sidebar isAdmin={isAdmin} />
 
       {/* Main Content Area */}
       <main 

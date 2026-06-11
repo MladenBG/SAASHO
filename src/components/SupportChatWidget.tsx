@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageSquare, Send, X, Sparkles } from 'lucide-react';
+import { MessageSquare, Send, X, Sparkles, Paperclip, FileText, Image } from 'lucide-react';
 
 interface ChatMessage {
   id: number;
   session_id: string;
   sender: 'client' | 'admin';
   message: string;
+  attachment?: string | null;
   created_at: string;
 }
 
@@ -17,7 +18,13 @@ export default function SupportChatWidget() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
+  
+  // File Attachment State
+  const [attachment, setAttachment] = useState<string | null>(null);
+  const [attachmentName, setAttachmentName] = useState<string>('');
+  
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Initialize session ID from localStorage on mount
   useEffect(() => {
@@ -40,6 +47,14 @@ export default function SupportChatWidget() {
     return () => clearInterval(interval);
   }, [sessionId, isOpen]);
 
+  // Dispatch custom event to notify other components about open status
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const event = new CustomEvent('support-chat-toggle', { detail: { isOpen } });
+      window.dispatchEvent(event);
+    }
+  }, [isOpen]);
+
   // Scroll to bottom on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -58,12 +73,55 @@ export default function SupportChatWidget() {
     }
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Strict security check: Only allow safe images and text documents
+    const allowedTypes = [
+      'image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp',
+      'application/pdf', 'text/plain'
+    ];
+    const extension = file.name.split('.').pop()?.toLowerCase() || '';
+    const allowedExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'txt'];
+
+    if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(extension)) {
+      alert('Security Warning: Only safe images (PNG, JPG, GIF, WEBP) and documents (PDF, TXT) are allowed to prevent upload of viruses or executable script payloads.');
+      return;
+    }
+
+    // Standard client side validation - Limit to 10MB to avoid enormous payloads
+    if (file.size > 10 * 1024 * 1024) {
+      alert('File size exceeds the 10MB limit.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAttachment(reader.result);
+        setAttachmentName(file.name);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = ''; // Reset input to allow re-selecting same file
+  };
+
+  const triggerFileInput = () => {
+    fileInputRef.current?.click();
+  };
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || !sessionId) return;
+    if (!inputText.trim() && !attachment) return;
+    if (!sessionId) return;
 
     const msgText = inputText.trim();
+    const curAttachment = attachment;
+    
     setInputText('');
+    setAttachment(null);
+    setAttachmentName('');
     setIsSending(true);
 
     // Optimistic local update
@@ -72,6 +130,7 @@ export default function SupportChatWidget() {
       session_id: sessionId,
       sender: 'client',
       message: msgText,
+      attachment: curAttachment,
       created_at: new Date().toISOString()
     };
     setMessages(prev => [...prev, optimisticMsg]);
@@ -83,7 +142,8 @@ export default function SupportChatWidget() {
         body: JSON.stringify({
           session_id: sessionId,
           sender: 'client',
-          message: msgText
+          message: msgText,
+          attachment: curAttachment
         })
       });
       const data = await res.json();
@@ -139,8 +199,8 @@ export default function SupportChatWidget() {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            width: '370px',
-            height: '500px',
+            width: '380px',
+            height: '680px',
             background: 'rgba(10, 11, 22, 0.85)',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
@@ -227,9 +287,9 @@ export default function SupportChatWidget() {
                 lineHeight: 1.4
               }}
             >
-              <p style={{ margin: 0 }}>Hello! Thanks for visiting WebCraft SaaS. How can we help you launch your premium reseller website today?</p>
+              <p style={{ margin: 0 }}>Hello! Thanks for visiting Melting Host. How can we help you launch your premium reseller website today?</p>
               <span style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px', textAlign: 'right' }}>
-                {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                {new Date().toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </span>
             </div>
 
@@ -253,7 +313,72 @@ export default function SupportChatWidget() {
                     boxShadow: isClient ? '0 4px 10px rgba(139, 92, 246, 0.15)' : 'none'
                   }}
                 >
-                  <p style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.message}</p>
+                  {/* Sender label */}
+                  <span style={{ 
+                    display: 'block', 
+                    fontSize: '10px', 
+                    fontWeight: 700, 
+                    color: isClient ? 'rgba(255,255,255,0.8)' : '#c084fc', 
+                    marginBottom: '4px',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px'
+                  }}>
+                    {isClient ? 'You' : 'Melting Host Support'}
+                  </span>
+                  {/* Text Message */}
+                  {m.message && <p style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.message}</p>}
+                  
+                  {/* File Attachment */}
+                  {m.attachment && (
+                    <div style={{ marginTop: m.message ? '8px' : '0px' }}>
+                      {m.attachment.startsWith('data:image/') ? (
+                        <a href={m.attachment} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}>
+                          <img 
+                            src={m.attachment} 
+                            alt="Attachment" 
+                            style={{ 
+                              maxWidth: '100%', 
+                              maxHeight: '220px', 
+                              borderRadius: '8px', 
+                              display: 'block',
+                              cursor: 'zoom-in',
+                              border: '1px solid rgba(255,255,255,0.1)',
+                              transition: 'transform 0.2s'
+                            }}
+                            onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.02)'}
+                            onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                          />
+                        </a>
+                      ) : (
+                        <a 
+                          href={m.attachment} 
+                          download="attachment"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            padding: '8px 12px',
+                            background: 'rgba(255, 255, 255, 0.08)',
+                            border: '1px solid rgba(255, 255, 255, 0.1)',
+                            borderRadius: '8px',
+                            color: 'white',
+                            textDecoration: 'none',
+                            fontSize: '12px',
+                            transition: 'background 0.2s',
+                            cursor: 'pointer'
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'}
+                        >
+                          <FileText size={16} style={{ color: 'var(--secondary)' }} />
+                          <span style={{ textDecoration: 'underline', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '160px' }}>
+                            View Attachment
+                          </span>
+                        </a>
+                      )}
+                    </div>
+                  )}
+
                   <span
                     style={{
                       display: 'block',
@@ -263,13 +388,21 @@ export default function SupportChatWidget() {
                       textAlign: 'right'
                     }}
                   >
-                    {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {new Date(m.created_at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
               );
             })}
             <div ref={messagesEndRef} />
           </div>
+
+          {/* Hidden File Input */}
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            style={{ display: 'none' }}
+          />
 
           {/* Input Footer */}
           <form
@@ -279,53 +412,143 @@ export default function SupportChatWidget() {
               borderTop: '1px solid var(--border-glass)',
               background: 'rgba(10, 11, 22, 0.95)',
               display: 'flex',
-              gap: '10px'
+              flexDirection: 'column',
+              gap: '8px'
             }}
           >
-            <input
-              type="text"
-              placeholder="Type your message..."
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              style={{
-                flex: 1,
-                padding: '10px 16px',
-                background: 'rgba(255,255,255,0.02)',
-                border: '1px solid var(--border-glass)',
-                color: 'white',
-                borderRadius: '50px',
-                outline: 'none',
-                fontSize: '14px',
-                transition: 'border-color 0.2s'
-              }}
-              onFocus={(e) => e.currentTarget.style.borderColor = 'var(--primary)'}
-              onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-glass)'}
-            />
-            <button
-              type="submit"
-              disabled={isSending || !inputText.trim()}
-              style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: '50%',
-                background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-                border: 'none',
-                color: 'white',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                boxShadow: 'var(--shadow-neon)',
-                transition: 'transform 0.2s',
-                opacity: !inputText.trim() ? 0.6 : 1
-              }}
-              onMouseEnter={(e) => {
-                if (inputText.trim()) e.currentTarget.style.transform = 'scale(1.05)';
-              }}
-              onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-            >
-              <Send size={14} />
-            </button>
+            {/* Attachment Preview Overlay */}
+            {attachment && (
+              <div 
+                style={{
+                  padding: '8px 12px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid var(--border-glass)',
+                  borderRadius: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  animation: 'fadeIn 0.2s ease'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
+                  {attachment.startsWith('data:image/') ? (
+                    <img 
+                      src={attachment} 
+                      alt="Preview" 
+                      style={{ width: '28px', height: '28px', borderRadius: '6px', objectFit: 'cover' }} 
+                    />
+                  ) : (
+                    <FileText size={16} style={{ color: 'var(--secondary)' }} />
+                  )}
+                  <span style={{ color: 'white', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '240px' }}>
+                    {attachmentName}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttachment(null);
+                    setAttachmentName('');
+                  }}
+                  style={{
+                    background: 'rgba(255,255,255,0.08)',
+                    border: 'none',
+                    color: 'white',
+                    borderRadius: '50%',
+                    width: '20px',
+                    height: '20px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    transition: 'background 0.2s'
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.15)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            )}
+
+            {/* Input Row */}
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <button
+                type="button"
+                onClick={triggerFileInput}
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '50%',
+                  background: 'rgba(255,255,255,0.03)',
+                  border: '1px solid var(--border-glass)',
+                  color: 'white',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  transition: 'background 0.2s, transform 0.2s'
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
+                  e.currentTarget.style.transform = 'scale(1.05)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
+                  e.currentTarget.style.transform = 'scale(1)';
+                }}
+                title="Attach file"
+              >
+                <Paperclip size={16} />
+              </button>
+
+              <input
+                type="text"
+                placeholder="Type your message..."
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                style={{
+                  flex: 1,
+                  padding: '10px 16px',
+                  background: 'rgba(255,255,255,0.02)',
+                  border: '1px solid var(--border-glass)',
+                  color: 'white',
+                  borderRadius: '50px',
+                  outline: 'none',
+                  fontSize: '14px',
+                  transition: 'border-color 0.2s'
+                }}
+                onFocus={(e) => e.currentTarget.style.borderColor = 'var(--primary)'}
+                onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-glass)'}
+              />
+
+              <button
+                type="submit"
+                disabled={isSending || (!inputText.trim() && !attachment)}
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                  border: 'none',
+                  color: 'white',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  boxShadow: 'var(--shadow-neon)',
+                  transition: 'transform 0.2s',
+                  opacity: (!inputText.trim() && !attachment) ? 0.6 : 1
+                }}
+                onMouseEnter={(e) => {
+                  if (inputText.trim() || attachment) e.currentTarget.style.transform = 'scale(1.05)';
+                }}
+                onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+              >
+                <Send size={14} />
+              </button>
+            </div>
           </form>
         </div>
       )}

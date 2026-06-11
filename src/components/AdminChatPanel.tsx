@@ -2,13 +2,25 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import GlassCard from './GlassCard';
-import { MessageSquare, Send, RefreshCw, Clock, ArrowLeft, Sparkles } from 'lucide-react';
+import { 
+  MessageSquare, 
+  Send, 
+  RefreshCw, 
+  Clock, 
+  ArrowLeft, 
+  Sparkles, 
+  Paperclip, 
+  FileText, 
+  Image, 
+  X 
+} from 'lucide-react';
 
 interface ChatMessage {
   id: number;
   session_id: string;
   sender: 'client' | 'admin';
   message: string;
+  attachment?: string | null;
   created_at: string;
 }
 
@@ -16,6 +28,7 @@ interface ChatThread {
   session_id: string;
   message: string;
   sender: 'client' | 'admin';
+  attachment?: string | null;
   created_at: string;
 }
 
@@ -29,7 +42,12 @@ export default function AdminChatPanel() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [isSending, setIsSending] = useState(false);
   
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  // File Attachment States
+  const [attachment, setAttachment] = useState<string | null>(null);
+  const [attachmentName, setAttachmentName] = useState<string>('');
+  
+  const messageListRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Poll chat threads and active conversation in background
   useEffect(() => {
@@ -50,7 +68,9 @@ export default function AdminChatPanel() {
   }, [messages, activeSession]);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messageListRef.current) {
+      messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
+    }
   };
 
   const fetchThreads = async (silent = false) => {
@@ -85,15 +105,58 @@ export default function AdminChatPanel() {
 
   const handleSelectSession = (sessionId: string) => {
     setActiveSession(sessionId);
+    setAttachment(null);
+    setAttachmentName('');
     fetchMessages(sessionId);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Strict security check: Only allow safe images and text documents
+    const allowedTypes = [
+      'image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp',
+      'application/pdf', 'text/plain'
+    ];
+    const extension = file.name.split('.').pop()?.toLowerCase() || '';
+    const allowedExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'txt'];
+
+    if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(extension)) {
+      alert('Security Warning: Only safe images (PNG, JPG, GIF, WEBP) and documents (PDF, TXT) are allowed to prevent upload of viruses or executable script payloads.');
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      alert('File size exceeds the 10MB limit.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAttachment(reader.result);
+        setAttachmentName(file.name);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = ''; // Reset input
+  };
+
+  const triggerFileInput = () => {
+    fileInputRef.current?.click();
   };
 
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || !activeSession) return;
+    if ((!inputText.trim() && !attachment) || !activeSession) return;
 
     const msg = inputText.trim();
+    const curAttachment = attachment;
+    
     setInputText('');
+    setAttachment(null);
+    setAttachmentName('');
     setIsSending(true);
 
     // Optimistic local update
@@ -102,6 +165,7 @@ export default function AdminChatPanel() {
       session_id: activeSession,
       sender: 'admin',
       message: msg,
+      attachment: curAttachment,
       created_at: new Date().toISOString()
     };
     setMessages(prev => [...prev, optimisticMsg]);
@@ -113,7 +177,8 @@ export default function AdminChatPanel() {
         body: JSON.stringify({
           session_id: activeSession,
           sender: 'admin',
-          message: msg
+          message: msg,
+          attachment: curAttachment
         })
       });
       const data = await res.json();
@@ -136,7 +201,7 @@ export default function AdminChatPanel() {
         padding: '24px', 
         display: 'flex', 
         flexDirection: 'column', 
-        height: '520px',
+        height: '680px',
         overflow: 'hidden'
       }}
     >
@@ -220,11 +285,12 @@ export default function AdminChatPanel() {
       </div>
 
       {/* CHAT DISPLAY PORT AREA */}
-      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div style={{ flex: 1, overflowY: activeSession ? 'hidden' : 'auto', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         {activeSession ? (
           /* CONVERSATION HISTORY VIEW */
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             <div 
+              ref={messageListRef}
               style={{ 
                 flex: 1, 
                 overflowY: 'auto', 
@@ -242,7 +308,8 @@ export default function AdminChatPanel() {
               ) : (
                 messages.map(m => {
                   const isAdmin = m.sender === 'admin';
-                  const timeStr = new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                  const dateObj = new Date(m.created_at);
+                  const timeStr = dateObj.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                   return (
                     <div
                       key={m.id}
@@ -259,9 +326,76 @@ export default function AdminChatPanel() {
                         boxShadow: isAdmin ? '0 4px 12px rgba(139,92,246,0.15)' : 'none'
                       }}
                     >
-                      <p style={{ margin: 0, fontSize: '13px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.4 }}>
-                        {m.message}
-                      </p>
+                      {/* Sender label */}
+                      <span style={{ 
+                        display: 'block', 
+                        fontSize: '9px', 
+                        fontWeight: 700, 
+                        color: isAdmin ? 'rgba(255,255,255,0.8)' : '#c084fc', 
+                        marginBottom: '4px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px'
+                      }}>
+                        {isAdmin ? 'You (Admin)' : 'Client / Visitor'}
+                      </span>
+                      {/* Message Text */}
+                      {m.message && (
+                        <p style={{ margin: 0, fontSize: '13px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.4 }}>
+                          {m.message}
+                        </p>
+                      )}
+
+                      {/* File Attachment */}
+                      {m.attachment && (
+                        <div style={{ marginTop: m.message ? '8px' : '0px' }}>
+                          {m.attachment.startsWith('data:image/') ? (
+                            <a href={m.attachment} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}>
+                              <img 
+                                src={m.attachment} 
+                                alt="Attachment" 
+                                style={{ 
+                                  maxWidth: '100%', 
+                                  maxHeight: '200px', 
+                                  borderRadius: '8px', 
+                                  display: 'block',
+                                  cursor: 'zoom-in',
+                                  border: '1px solid rgba(255,255,255,0.1)',
+                                  transition: 'transform 0.2s'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.02)'}
+                                onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                              />
+                            </a>
+                          ) : (
+                            <a 
+                              href={m.attachment} 
+                              download="attachment"
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                padding: '8px 12px',
+                                background: 'rgba(255, 255, 255, 0.08)',
+                                border: '1px solid rgba(255, 255, 255, 0.1)',
+                                borderRadius: '8px',
+                                color: 'white',
+                                textDecoration: 'none',
+                                fontSize: '12px',
+                                transition: 'background 0.2s',
+                                cursor: 'pointer'
+                              }}
+                              onMouseEnter={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)'}
+                              onMouseLeave={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'}
+                            >
+                              <FileText size={16} style={{ color: '#a78bfa' }} />
+                              <span style={{ textDecoration: 'underline', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '160px' }}>
+                                View Attachment
+                              </span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+
                       <span 
                         style={{ 
                           display: 'block', 
@@ -277,52 +411,156 @@ export default function AdminChatPanel() {
                   );
                 })
               )}
-              <div ref={messagesEndRef} />
             </div>
 
+            {/* Hidden File Input */}
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handleFileChange} 
+              style={{ display: 'none' }} 
+            />
+
             {/* SEND MESSAGE FOOTER */}
-            <form onSubmit={handleSendReply} style={{ display: 'flex', gap: '8px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '12px' }}>
-              <input
-                type="text"
-                placeholder="Type your response as Admin..."
-                value={inputText}
-                onChange={e => setInputText(e.target.value)}
-                style={{
-                  flex: 1,
-                  padding: '10px 16px',
-                  background: '#0a0b10',
-                  border: '1px solid rgba(255,255,255,0.08)',
-                  color: 'white',
-                  borderRadius: '20px',
-                  fontSize: '13px',
-                  outline: 'none',
-                  transition: 'border-color 0.2s'
-                }}
-                onFocus={e => e.currentTarget.style.borderColor = '#8b5cf6'}
-                onBlur={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'}
-              />
-              <button
-                type="submit"
-                disabled={isSending || !inputText.trim()}
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
-                  border: 'none',
-                  color: 'white',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  opacity: !inputText.trim() ? 0.6 : 1,
-                  transition: 'transform 0.2s'
-                }}
-                onMouseEnter={e => { if (inputText.trim()) e.currentTarget.style.transform = 'scale(1.05)'; }}
-                onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-              >
-                <Send size={14} />
-              </button>
+            <form 
+              onSubmit={handleSendReply} 
+              style={{ 
+                display: 'flex', 
+                flexDirection: 'column', 
+                gap: '8px', 
+                borderTop: '1px solid rgba(255,255,255,0.05)', 
+                paddingTop: '12px' 
+              }}
+            >
+              {/* Attachment Preview Box */}
+              {attachment && (
+                <div 
+                  style={{
+                    padding: '8px 12px',
+                    background: 'rgba(255, 255, 255, 0.04)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    borderRadius: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    animation: 'fadeIn 0.2s ease'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
+                    {attachment.startsWith('data:image/') ? (
+                      <img 
+                        src={attachment} 
+                        alt="Preview" 
+                        style={{ width: '28px', height: '28px', borderRadius: '6px', objectFit: 'cover' }} 
+                      />
+                    ) : (
+                      <FileText size={16} style={{ color: '#a78bfa' }} />
+                    )}
+                    <span style={{ color: 'white', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '240px' }}>
+                      {attachmentName}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttachment(null);
+                      setAttachmentName('');
+                    }}
+                    style={{
+                      background: 'rgba(255,255,255,0.08)',
+                      border: 'none',
+                      color: 'white',
+                      borderRadius: '50%',
+                      width: '20px',
+                      height: '20px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      transition: 'background 0.2s'
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.15)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              )}
+
+              {/* Input row */}
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={triggerFileInput}
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    transition: 'background 0.2s, transform 0.2s'
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
+                    e.currentTarget.style.transform = 'scale(1.05)';
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
+                    e.currentTarget.style.transform = 'scale(1)';
+                  }}
+                  title="Attach file"
+                >
+                  <Paperclip size={16} />
+                </button>
+
+                <input
+                  type="text"
+                  placeholder="Type your response as Admin..."
+                  value={inputText}
+                  onChange={e => setInputText(e.target.value)}
+                  style={{
+                    flex: 1,
+                    padding: '10px 16px',
+                    background: '#0a0b10',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    color: 'white',
+                    borderRadius: '20px',
+                    fontSize: '13px',
+                    outline: 'none',
+                    transition: 'border-color 0.2s'
+                  }}
+                  onFocus={e => e.currentTarget.style.borderColor = '#8b5cf6'}
+                  onBlur={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'}
+                />
+                <button
+                  type="submit"
+                  disabled={isSending || (!inputText.trim() && !attachment)}
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+                    border: 'none',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    opacity: (!inputText.trim() && !attachment) ? 0.6 : 1,
+                    transition: 'transform 0.2s'
+                  }}
+                  onMouseEnter={e => { if (inputText.trim() || attachment) e.currentTarget.style.transform = 'scale(1.05)'; }}
+                  onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                >
+                  <Send size={14} />
+                </button>
+              </div>
             </form>
           </div>
         ) : (
@@ -338,7 +576,8 @@ export default function AdminChatPanel() {
               </div>
             ) : (
               threads.map(t => {
-                const formattedTime = new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const dateObj = new Date(t.created_at);
+                const formattedTime = dateObj.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ' + dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 const isNew = t.sender === 'client';
 
                 return (
@@ -383,13 +622,24 @@ export default function AdminChatPanel() {
                         whiteSpace: 'nowrap', 
                         overflow: 'hidden', 
                         textOverflow: 'ellipsis',
-                        fontWeight: isNew ? 600 : 400
+                        fontWeight: isNew ? 600 : 400,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px'
                       }}
                     >
                       <span style={{ color: isNew ? '#a78bfa' : '#475569', fontWeight: 700 }}>
                         {isNew ? 'Visitor: ' : 'Admin: '}
                       </span>
-                      {t.message}
+                      {t.attachment && (
+                        <span style={{ color: '#a78bfa', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                          <Paperclip size={10} />
+                          file
+                        </span>
+                      )}
+                      <span>
+                        {t.message || 'Attached file'}
+                      </span>
                     </p>
 
                     {isNew && (

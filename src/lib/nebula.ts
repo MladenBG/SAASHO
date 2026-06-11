@@ -1,4 +1,4 @@
-const NEBULA_API = 'https://api.nebulacloud.com/v1';
+const NEBULA_API = 'https://api.hetzner.cloud/v1';
 
 export interface NebulaServer {
   id: string;
@@ -8,6 +8,7 @@ export interface NebulaServer {
   plan: string;
   cores: number;
   ram: string;
+  root_password?: string;
 }
 
 export async function getNebulaHeaders() {
@@ -38,7 +39,7 @@ export async function listNebulaServers(): Promise<NebulaServer[]> {
 
   try {
     const res = await fetch(`${NEBULA_API}/servers`, { headers });
-    if (!res.ok) throw new Error('Nebula API error status: ' + res.status);
+    if (!res.ok) throw new Error('Hetzner API error status: ' + res.status);
     const data = await res.json();
     return data.servers.map((s: any) => ({
       id: String(s.id),
@@ -50,12 +51,12 @@ export async function listNebulaServers(): Promise<NebulaServer[]> {
       ram: `${(s.server_type?.memory || 0).toFixed(0)} GB`,
     }));
   } catch (error) {
-    console.error('Nebula integration failed, using mock list.', error);
+    console.error('Hetzner integration failed, using mock list.', error);
     return [];
   }
 }
 
-export async function createNebulaVps(name: string, plan: string): Promise<NebulaServer> {
+export async function createNebulaVps(name: string, plan: string, location?: string): Promise<NebulaServer> {
   const headers = await getNebulaHeaders();
   if (!headers) {
     // Simulate successful provisioning
@@ -67,14 +68,30 @@ export async function createNebulaVps(name: string, plan: string): Promise<Nebul
       plan,
       cores: plan.includes('V2') ? 2 : 1,
       ram: plan.includes('V2') ? '4 GB' : '2 GB',
+      root_password: Math.random().toString(36).substring(2, 12) + '!'
     };
+  }
+
+  // Extract server type e.g., "CPX11" -> "cpx11"
+  const serverType = plan.split(' ')[0].toLowerCase();
+
+  // Map user location to Hetzner datacenter locations: hel1, fsn1, nbg1, ash, hil, sgp
+  let locationCode = 'hel1'; // Default Helsinki
+  if (location) {
+    const locLower = location.toLowerCase();
+    if (locLower.includes('helsinki')) locationCode = 'hel1';
+    else if (locLower.includes('falkenstein')) locationCode = 'fsn1';
+    else if (locLower.includes('nuremberg')) locationCode = 'nbg1';
+    else if (locLower.includes('ashburn')) locationCode = 'ash';
+    else if (locLower.includes('hillsboro')) locationCode = 'hil';
+    else if (locLower.includes('singapore')) locationCode = 'sgp';
   }
 
   const payload = {
     name,
-    server_type: plan,
+    server_type: serverType,
     image: 'ubuntu-22.04',
-    location: 'hel1',
+    location: locationCode,
     start_after_create: true,
   };
 
@@ -86,7 +103,7 @@ export async function createNebulaVps(name: string, plan: string): Promise<Nebul
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error('Failed to create server on Nebula: ' + errText);
+    throw new Error('Failed to create server on Hetzner Cloud: ' + errText);
   }
 
   const data = await res.json();
@@ -98,6 +115,7 @@ export async function createNebulaVps(name: string, plan: string): Promise<Nebul
     plan: data.server.server_type.name,
     cores: data.server.server_type.cores,
     ram: `${data.server.server_type.memory} GB`,
+    root_password: data.root_password || null,
   };
 }
 
@@ -112,7 +130,23 @@ export async function controlNebulaServer(id: string, action: 'poweron' | 'shutd
     });
     return res.ok;
   } catch (error) {
-    console.error(`Nebula server ${action} action failed:`, error);
+    console.error(`Hetzner server ${action} action failed:`, error);
+    return false;
+  }
+}
+
+export async function deleteNebulaServer(id: string): Promise<boolean> {
+  const headers = await getNebulaHeaders();
+  if (!headers) return true; // Mock success
+
+  try {
+    const res = await fetch(`${NEBULA_API}/servers/${id}`, {
+      method: 'DELETE',
+      headers,
+    });
+    return res.ok;
+  } catch (error) {
+    console.error(`Hetzner server ${id} deletion failed:`, error);
     return false;
   }
 }

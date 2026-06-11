@@ -20,6 +20,21 @@ interface ChatThread {
 }
 
 export default function DashboardChatInbox() {
+  React.useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        if (!data.success || !data.user) {
+          window.location.href = '/login';
+        }
+      } catch (e) {
+        window.location.href = '/login';
+      }
+    };
+    checkAuth();
+  }, []);
+
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [activeSession, setActiveSession] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -29,7 +44,7 @@ export default function DashboardChatInbox() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [isSending, setIsSending] = useState(false);
   
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messageListRef = useRef<HTMLDivElement>(null);
 
   // Poll chat threads and active conversation in background
   useEffect(() => {
@@ -48,7 +63,9 @@ export default function DashboardChatInbox() {
   }, [messages]);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messageListRef.current) {
+      messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
+    }
   };
 
   const fetchThreads = async (silent = false) => {
@@ -178,7 +195,8 @@ export default function DashboardChatInbox() {
             ) : (
               threads.map(t => {
                 const isActive = t.session_id === activeSession;
-                const formattedTime = new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const dateObj = new Date(t.created_at);
+                const formattedTime = dateObj.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ' + dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
                 return (
                   <div
@@ -248,6 +266,7 @@ export default function DashboardChatInbox() {
 
               {/* Chat Thread Messages */}
               <div 
+                ref={messageListRef}
                 style={{
                   flex: 1,
                   overflowY: 'auto',
@@ -263,7 +282,8 @@ export default function DashboardChatInbox() {
                 ) : (
                   messages.map(m => {
                     const isAdmin = m.sender === 'admin';
-                    const timeStr = new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    const dateObj = new Date(m.created_at);
+                    const timeStr = dateObj.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
                     return (
                       <div
@@ -279,6 +299,18 @@ export default function DashboardChatInbox() {
                           borderBottomLeftRadius: !isAdmin ? '2px' : '12px',
                         }}
                       >
+                        {/* Sender label */}
+                        <span style={{ 
+                          display: 'block', 
+                          fontSize: '10px', 
+                          fontWeight: 700, 
+                          color: isAdmin ? 'rgba(255,255,255,0.8)' : '#c084fc', 
+                          marginBottom: '4px',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.5px'
+                        }}>
+                          {isAdmin ? 'You (Admin)' : 'Client / Visitor'}
+                        </span>
                         <p style={{ color: 'white', fontSize: '14px', margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                           {m.message}
                         </p>
@@ -297,7 +329,6 @@ export default function DashboardChatInbox() {
                     );
                   })
                 )}
-                <div ref={messagesEndRef} />
               </div>
 
               {/* Chat Input form footer */}

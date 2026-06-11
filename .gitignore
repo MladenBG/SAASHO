@@ -9,3 +9,6 @@ npm-debug.log
 
 # Ignoriši OS fajlove
 .DS_Store
+
+
+.next

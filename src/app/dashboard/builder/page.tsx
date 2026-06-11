@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import GlassCard from '@/components/GlassCard';
+import PaymentModal from '@/components/PaymentModal';
 import { generateNicheSite, BuilderInput, GeneratedSite } from '@/lib/templates';
-import { Download, CloudLightning, RefreshCw, Palette } from 'lucide-react';
+import { Download, CloudLightning, RefreshCw, Palette, ArrowLeft } from 'lucide-react';
 
 export default function WebsiteBuilderPage() {
   // Input builder state
@@ -43,6 +45,17 @@ export default function WebsiteBuilderPage() {
   const [isDeploying, setIsDeploying] = useState(false);
   const [customizerTab, setCustomizerTab] = useState<'general' | 'theme' | 'media' | 'copywriting'>('general');
   const [userPlan, setUserPlan] = useState<'starter' | 'agency'>('starter');
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [backHover, setBackHover] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<'laptop' | 'tablet' | 'mobile'>('laptop');
+
+
+  // Checkout Payment States
+  const [showPaymentModal, setShowPaymentModal] = useState<boolean>(false);
+  const [checkoutAmount, setCheckoutAmount] = useState<number>(9.99);
+  const [checkoutItemName, setCheckoutItemName] = useState<string>('Custom Template Download');
+  const [checkoutItemType, setCheckoutItemType] = useState<'domain' | 'hosting' | 'builder_plan'>('builder_plan');
+  const [pendingAction, setPendingAction] = useState<'download' | 'deploy' | null>(null);
 
   useEffect(() => {
     const checkUserPlan = async () => {
@@ -50,10 +63,16 @@ export default function WebsiteBuilderPage() {
         const res = await fetch('/api/auth/me');
         const data = await res.json();
         if (data.success && data.user) {
+          setIsAuthenticated(true);
           setUserPlan(data.user.plan || 'starter');
+        } else {
+          setIsAuthenticated(false);
+          setUserPlan('starter');
         }
       } catch (e) {
         console.error('Error fetching user plan:', e);
+        setIsAuthenticated(false);
+        setUserPlan('starter');
       }
     };
     checkUserPlan();
@@ -81,7 +100,7 @@ export default function WebsiteBuilderPage() {
     setGeneratedSite(site);
   }, [formData]);
 
-  const handleNicheChange = (niche: 'hairdresser' | 'car_dealership' | 'restaurant' | 'blog') => {
+  const handleNicheChange = (niche: 'hairdresser' | 'car_dealership' | 'restaurant' | 'blog' | 'auto_mechanic' | 'perfumes') => {
     let defaults: Partial<BuilderInput> = {};
     let features: string[] = [];
     let featImgs: string[] = ['', '', '', ''];
@@ -143,7 +162,7 @@ export default function WebsiteBuilderPage() {
       };
       features = ['Gourmet Pizzas', 'Handcrafted Pastas', 'Authentic Desserts', 'Exquisite Wine List'];
       featImgs = ['', '', '', ''];
-    } else {
+    } else if (niche === 'blog') {
       defaults = {
         name: 'Modern Tech Dev Blog',
         heroTitle: 'Full-Stack Engineering Editorial Publications',
@@ -161,6 +180,45 @@ export default function WebsiteBuilderPage() {
         aboutText: 'Subscribe to the Modern Tech Dev Blog newsletter and get full-length technical research guides delivered straight to your inbox weekly.'
       };
       features = ['Web Development Tips', 'Next.js Tutorials', 'UI/UX Best Practices', 'Database Guides'];
+      featImgs = ['', '', '', ''];
+    } else if (niche === 'auto_mechanic') {
+      defaults = {
+        name: 'Precision Auto Care',
+        heroTitle: 'Certified Auto Maintenance & Repairs',
+        heroSubtitle: 'Expert diagnostics, certified mechanics, and comprehensive service warranties to keep your vehicle performing at its best.',
+        accentColor: '#f97316',
+        primaryHue: 25,
+        primarySaturation: 85,
+        primaryLightness: 50,
+        bgLightness: 5,
+        cardOpacity: 80,
+        heroImageUrl: 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?q=80&w=1200&auto=format&fit=crop',
+        aboutImageUrl: 'https://images.unsplash.com/photo-1517524206127-48bbd363f3d7?q=80&w=600&auto=format&fit=crop',
+        ctaText: 'Book Service',
+        aboutTitle: 'About Precision Auto Care',
+        aboutText: 'We are a team of certified master technicians dedicated to providing high-quality repair and maintenance services. From routine oil changes and brake alignments to complex engine diagnostics, we use state-of-the-art diagnostic equipment to ensure your vehicle gets the premium care it deserves.'
+      };
+      features = ['Engine Diagnostics', 'Brake Systems Repair', 'Routine Maintenance', 'Transmission Service'];
+      featImgs = ['', '', '', ''];
+    } else {
+      // perfumes niche
+      defaults = {
+        name: 'Aroma Luxe Fragrances',
+        heroTitle: 'Exquisite Signature Perfumes & Colognes',
+        heroSubtitle: 'Discover our curated collection of luxury fragrances, hand-poured artisanal scents, and bespoke oil blends.',
+        accentColor: '#e11d48',
+        primaryHue: 350,
+        primarySaturation: 80,
+        primaryLightness: 55,
+        bgLightness: 5,
+        cardOpacity: 70,
+        heroImageUrl: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=1200&auto=format&fit=crop',
+        aboutImageUrl: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?q=80&w=600&auto=format&fit=crop',
+        ctaText: 'Shop Collection',
+        aboutTitle: 'About Aroma Luxe',
+        aboutText: 'Founded by passionate master perfumers, Aroma Luxe represents the pinnacle of luxury olfactory craftsmanship. We source rare, organic botanical extracts from around the world to blend perfumes that evoke emotion, capture memories, and outline your unique identity.'
+      };
+      features = ['Artisanal Perfumes', 'Luxury Colognes', 'Essential Oil Blends', 'Custom Fragrance Profiling'];
       featImgs = ['', '', '', ''];
     }
 
@@ -214,24 +272,14 @@ export default function WebsiteBuilderPage() {
     reader.readAsDataURL(file);
   };
 
-  // Triggers mock compilation and local ZIP bundle generation
-  const downloadSourceFiles = () => {
-    if (userPlan === 'starter') {
-      alert(`🔒 Code Download Locked!
-Your reseller account is currently on the free/trial Starter Plan.
-Upgrade to Agency Premium to download full HTML/CSS/JS source packages!`);
-      return;
-    }
-
+  // Triggers actual download
+  const triggerActualDownload = () => {
     if (!generatedSite) return;
-    
-    // Create separate downloaded blobs
     const files = [
       { name: 'index.html', content: generatedSite.html, type: 'text/html' },
       { name: 'style.css', content: generatedSite.css, type: 'text/css' },
       { name: 'script.js', content: generatedSite.js, type: 'text/javascript' }
     ];
-
     files.forEach(file => {
       const blob = new Blob([file.content], { type: file.type });
       const url = URL.createObjectURL(blob);
@@ -243,27 +291,120 @@ Upgrade to Agency Premium to download full HTML/CSS/JS source packages!`);
     });
   };
 
-  // Simulates raw Postgres database saving & domain publishing
-  const deploySiteToDatabase = () => {
-    if (userPlan === 'starter') {
-      alert(`🔒 Live Subdomain Deployment Locked!
-Your reseller account is currently on the free/trial Starter Plan.
-Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
+  // Saves the deployed website directly to PostgreSQL database via API
+  const triggerActualDeployment = async () => {
+    setIsDeploying(true);
+    try {
+      const subdomain = formData.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
+      const res = await fetch('/api/websites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          niche: formData.niche,
+          subdomain: `${subdomain}-${Date.now().toString().slice(-4)}`,
+          custom_domain: null,
+          html_content: generatedSite?.html || '',
+          css_content: generatedSite?.css || '',
+          js_content: generatedSite?.js || ''
+        })
+      });
+      const data = await res.json();
+      setIsDeploying(false);
+      if (data.success) {
+        alert(`Success! "${formData.name}" has been published into your PostgreSQL websites table. Your subdomain is now live!`);
+      } else {
+        alert('Deployment failed: ' + (data.error || 'Unknown error'));
+      }
+    } catch (err) {
+      console.error('Deployment error:', err);
+      setIsDeploying(false);
+      alert('Error connecting to deployment database.');
+    }
+  };
+
+  const handleCheckoutSuccess = async () => {
+    if (checkoutAmount === 89.00) {
+      setUserPlan('agency');
+      try {
+        await fetch('/api/auth/upgrade', { method: 'POST' });
+      } catch (err) {
+        console.error('Error upgrading plan on backend:', err);
+      }
+    }
+
+    if (pendingAction === 'download') {
+      triggerActualDownload();
+    } else if (pendingAction === 'deploy') {
+      triggerActualDeployment();
+    }
+    setPendingAction(null);
+  };
+
+  // Triggers mock compilation and local ZIP bundle generation
+  const downloadSourceFiles = () => {
+    if (!isAuthenticated) {
+      const wantPurchase = window.confirm(
+        `🔒 Code Download Feature!\n\n` +
+        `Would you like to purchase the source code of this template for $9.99?`
+      );
+      if (wantPurchase) {
+        setCheckoutAmount(9.99);
+        setCheckoutItemName(`Single Template Download: ${formData.name}`);
+        setCheckoutItemType('builder_plan');
+        setPendingAction('download');
+        setShowPaymentModal(true);
+      }
       return;
     }
 
-    setIsDeploying(true);
-    setTimeout(() => {
-      setIsDeploying(false);
-      alert(`Success! "${formData.name}" has been published into your PostgreSQL websites table. Your subdomain is now live!`);
-    }, 1500);
+    triggerActualDownload();
+  };
+
+  // Simulates raw Postgres database saving & domain publishing
+  const deploySiteToDatabase = () => {
+    if (!isAuthenticated) {
+      const wantPurchase = window.confirm(
+        `🔒 Live Subdomain Deployment Feature!\n\n` +
+        `Would you like to purchase the deployment of this template for $9.99?`
+      );
+      if (wantPurchase) {
+        setCheckoutAmount(9.99);
+        setCheckoutItemName(`Single Site Deployment: ${formData.name}`);
+        setCheckoutItemType('builder_plan');
+        setPendingAction('deploy');
+        setShowPaymentModal(true);
+      }
+      return;
+    }
+
+    triggerActualDeployment();
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
-      <div>
-        <h1 style={{ fontSize: '32px', fontWeight: 800, color: 'white' }}>Website Builder</h1>
-        <p style={{ color: 'var(--text-secondary)' }}>Customize, preview, and deploy high-performance HTML/CSS/JS niche websites instantly.</p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <Link
+          href={isAuthenticated ? "/dashboard" : "/"}
+          onMouseEnter={() => setBackHover(true)}
+          onMouseLeave={() => setBackHover(false)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            color: backHover ? 'var(--primary)' : 'var(--text-secondary)',
+            textDecoration: 'none',
+            fontSize: '13px',
+            fontWeight: 600,
+            transition: 'all 0.2s ease'
+          }}
+        >
+          <ArrowLeft size={14} /> Back to Overview
+        </Link>
+        <div>
+          <h1 style={{ fontSize: '32px', fontWeight: 800, color: 'white', margin: '4px 0 0 0' }}>Website Builder</h1>
+          <p style={{ color: 'var(--text-secondary)', margin: '8px 0 0 0' }}>Customize, preview, and deploy high-performance HTML/CSS/JS niche websites instantly.</p>
+        </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '5fr 7fr', gap: '30px', alignItems: 'start' }}>
@@ -277,7 +418,9 @@ Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
                 { id: 'hairdresser', name: 'Hair Salon', icon: '💇' },
                 { id: 'car_dealership', name: 'Car Sales', icon: '🚗' },
                 { id: 'restaurant', name: 'Restaurant', icon: '🍔' },
-                { id: 'blog', name: 'Tech Blog', icon: '📝' }
+                { id: 'blog', name: 'Tech Blog', icon: '📝' },
+                { id: 'auto_mechanic', name: 'Auto Repair', icon: '🔧' },
+                { id: 'perfumes', name: 'Perfume Shop', icon: '💎' }
               ].map(n => (
                 <button
                   key={n.id}
@@ -626,7 +769,7 @@ Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
                     </div>
 
                     {/* Individual Service Showcase Card Image Customizer */}
-                    {formData.niche !== 'hairdresser' && (
+                    {formData.niche !== 'hairdresser' && formData.niche !== 'auto_mechanic' && (
                       <div style={{ borderTop: '1px solid var(--border-glass)', paddingTop: '15px' }}>
                         <label style={{ color: 'var(--text-secondary)', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>Individual Showcase Card Images</label>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -719,27 +862,58 @@ Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
         {/* RIGHT COLUMN: Output Preview Canvas */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', position: 'sticky', top: '20px' }}>
           <GlassCard style={{ padding: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-              <div style={{ display: 'flex', gap: '8px', background: 'rgba(255,255,255,0.02)', padding: '4px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)' }}>
-                {['visual', 'html', 'css', 'js'].map(tab => (
-                  <button
-                    key={tab}
-                    onClick={() => setPreviewTab(tab as any)}
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: previewTab === tab ? '#1e2030' : 'transparent',
-                      border: 'none',
-                      color: previewTab === tab ? 'white' : 'var(--text-secondary)',
-                      fontWeight: 600,
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      textTransform: 'uppercase'
-                    }}
-                  >
-                    {tab}
-                  </button>
-                ))}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '15px' }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: '8px', background: 'rgba(255,255,255,0.02)', padding: '4px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)' }}>
+                  {['visual', 'html', 'css', 'js'].map(tab => (
+                    <button
+                      key={tab}
+                      onClick={() => setPreviewTab(tab as any)}
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: previewTab === tab ? '#1e2030' : 'transparent',
+                        border: 'none',
+                        color: previewTab === tab ? 'white' : 'var(--text-secondary)',
+                        fontWeight: 600,
+                        fontSize: '13px',
+                        cursor: 'pointer',
+                        textTransform: 'uppercase'
+                      }}
+                    >
+                      {tab}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Device Resize Bar (Visible only when tab is 'visual') */}
+                {previewTab === 'visual' && (
+                  <div style={{ display: 'flex', gap: '4px', background: 'rgba(255,255,255,0.02)', padding: '4px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)' }}>
+                    {[
+                      { id: 'laptop', label: '💻 Laptop' },
+                      { id: 'tablet', label: '📟 Tablet' },
+                      { id: 'mobile', label: '📱 Mobile' }
+                    ].map(dev => (
+                      <button
+                        key={dev.id}
+                        onClick={() => setPreviewDevice(dev.id as any)}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: 'var(--radius-sm)',
+                          background: previewDevice === dev.id ? 'var(--primary)' : 'transparent',
+                          border: 'none',
+                          color: 'white',
+                          fontWeight: 600,
+                          fontSize: '11px',
+                          cursor: 'pointer',
+                          transition: 'var(--transition)'
+                        }}
+                      >
+                        {dev.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div style={{ display: 'flex', gap: '10px' }}>
@@ -801,22 +975,38 @@ Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
               }}
             >
               {previewTab === 'visual' && generatedSite && (
-                <iframe
-                  title="Website Builder Live Preview"
-                  srcDoc={generatedSite.html.replace('<link rel="stylesheet" href="style.css">', `<style>${generatedSite.css}</style>`)}
+                <div 
                   style={{
-                    width: '100%',
+                    width: previewDevice === 'laptop' ? '100%' : previewDevice === 'tablet' ? '768px' : '375px',
                     height: '100%',
-                    border: 'none',
-                    background: 'white'
+                    margin: '0 auto',
+                    transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    background: 'white',
+                    overflow: 'hidden',
+                    boxShadow: '0 0 40px rgba(0, 0, 0, 0.5)'
                   }}
-                />
+                >
+                  <iframe
+                    title="Website Builder Live Preview"
+                    srcDoc={
+                      generatedSite.html
+                        .replace('<link rel="stylesheet" href="style.css">', `<style>${generatedSite.css}</style>`)
+                        .replace('<script src="script.js"></script>', `<script>${generatedSite.js}</script>`)
+                    }
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      border: 'none',
+                      background: 'white'
+                    }}
+                  />
+                </div>
               )}
 
               {previewTab === 'html' && generatedSite && (
                 <textarea
                   readOnly
-                  value={userPlan === 'starter' ? generatedSite.html.split('\n').slice(0, 5).join('\n') + '\n\n... [SOURCE CODE LOCKED - UPGRADE TO AGENCY PREMIUM]' : generatedSite.html}
+                  value={generatedSite.html}
                   style={{
                     width: '100%',
                     height: '100%',
@@ -828,7 +1018,7 @@ Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
                     padding: '20px',
                     resize: 'none',
                     outline: 'none',
-                    filter: userPlan === 'starter' ? 'blur(5px)' : 'none',
+                    filter: userPlan === 'starter' ? 'blur(6px)' : 'none',
                     userSelect: userPlan === 'starter' ? 'none' : 'auto',
                     pointerEvents: userPlan === 'starter' ? 'none' : 'auto'
                   }}
@@ -838,7 +1028,7 @@ Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
               {previewTab === 'css' && generatedSite && (
                 <textarea
                   readOnly
-                  value={userPlan === 'starter' ? generatedSite.css.split('\n').slice(0, 5).join('\n') + '\n\n... [SOURCE CODE LOCKED - UPGRADE TO AGENCY PREMIUM]' : generatedSite.css}
+                  value={generatedSite.css}
                   style={{
                     width: '100%',
                     height: '100%',
@@ -850,7 +1040,7 @@ Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
                     padding: '20px',
                     resize: 'none',
                     outline: 'none',
-                    filter: userPlan === 'starter' ? 'blur(5px)' : 'none',
+                    filter: userPlan === 'starter' ? 'blur(6px)' : 'none',
                     userSelect: userPlan === 'starter' ? 'none' : 'auto',
                     pointerEvents: userPlan === 'starter' ? 'none' : 'auto'
                   }}
@@ -860,7 +1050,7 @@ Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
               {previewTab === 'js' && generatedSite && (
                 <textarea
                   readOnly
-                  value={userPlan === 'starter' ? generatedSite.js.split('\n').slice(0, 5).join('\n') + '\n\n... [SOURCE CODE LOCKED - UPGRADE TO AGENCY PREMIUM]' : generatedSite.js}
+                  value={generatedSite.js}
                   style={{
                     width: '100%',
                     height: '100%',
@@ -872,13 +1062,14 @@ Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
                     padding: '20px',
                     resize: 'none',
                     outline: 'none',
-                    filter: userPlan === 'starter' ? 'blur(5px)' : 'none',
+                    filter: userPlan === 'starter' ? 'blur(6px)' : 'none',
                     userSelect: userPlan === 'starter' ? 'none' : 'auto',
                     pointerEvents: userPlan === 'starter' ? 'none' : 'auto'
                   }}
                 />
               )}
 
+              {/* Locked Paywall Glass Layer */}
               {previewTab !== 'visual' && userPlan === 'starter' && (
                 <div
                   style={{
@@ -887,67 +1078,111 @@ Upgrade to Agency Premium to host and deploy whitelabel client sites!`);
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    background: 'rgba(7, 8, 13, 0.75)',
-                    backdropFilter: 'blur(10px)',
+                    background: 'rgba(7, 8, 13, 0.85)',
+                    backdropFilter: 'blur(8px)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '16px',
                     padding: '30px',
+                    gap: '16px',
                     zIndex: 10,
+                    textAlign: 'center'
                   }}
                 >
                   <div 
                     style={{
-                      width: '60px',
-                      height: '60px',
+                      width: '50px',
+                      height: '50px',
                       borderRadius: '50%',
-                      background: 'rgba(139, 92, 246, 0.1)',
-                      border: '1px solid rgba(139, 92, 246, 0.3)',
+                      background: 'rgba(239, 68, 68, 0.1)',
+                      border: '1px solid rgba(239, 68, 68, 0.3)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '24px',
-                      marginBottom: '10px',
-                      boxShadow: '0 0 20px rgba(139, 92, 246, 0.2)'
+                      fontSize: '20px',
+                      color: '#ef4444',
+                      boxShadow: '0 0 20px rgba(239, 68, 68, 0.2)',
+                      marginBottom: '8px'
                     }}
                   >
                     🔒
                   </div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'white', margin: 0 }}>
-                    {previewTab.toUpperCase()} Code Lock Active
-                  </h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '14px', textAlign: 'center', maxWidth: '360px', margin: 0, lineHeight: 1.6 }}>
-                    Free reseller accounts are restricted from inspecting or copying website code packages. Upgrade to <strong>Agency Premium</strong> to unlock instant access.
+                  <h4 style={{ fontSize: '18px', fontWeight: 800, color: 'white', margin: 0 }}>
+                    Template Source Code Locked
+                  </h4>
+                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0, maxWidth: '320px', lineHeight: 1.5 }}>
+                    Free trial accounts are restricted from accessing clean HTML, CSS, and JS source code arrays.
                   </p>
-                  <button
-                    onClick={() => {
-                      alert("⚡ Activating Reseller Agency Premium Plan (Simulated Checkout Success)!");
-                      setUserPlan('agency');
-                    }}
-                    style={{
-                      marginTop: '10px',
-                      padding: '12px 28px',
-                      borderRadius: 'var(--radius-md)',
-                      background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-                      color: 'white',
-                      fontWeight: 700,
-                      border: 'none',
-                      cursor: 'pointer',
-                      boxShadow: 'var(--shadow-neon)',
-                      fontSize: '14px',
-                      transition: 'var(--transition)'
-                    }}
-                  >
-                    Upgrade to Agency Premium
-                  </button>
+                  
+                  <div style={{ display: 'flex', gap: '10px', width: '100%', justifyContent: 'center', marginTop: '8px' }}>
+                    <button
+                      onClick={() => {
+                        setCheckoutAmount(9.99);
+                        setCheckoutItemName(`Single Template Download: ${formData.name}`);
+                        setCheckoutItemType('builder_plan');
+                        setPendingAction('download');
+                        setShowPaymentModal(true);
+                      }}
+                      style={{
+                        padding: '8px 16px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'rgba(255,255,255,0.05)',
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        color: 'white',
+                        fontWeight: 700,
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px'
+                      }}
+                    >
+                      Buy Template $9.99
+                    </button>
+                    <button
+                      onClick={() => {
+                        setCheckoutAmount(89.00);
+                        setCheckoutItemName('Reseller Agency Plan Upgrade');
+                        setCheckoutItemType('builder_plan');
+                        setPendingAction('download');
+                        setShowPaymentModal(true);
+                      }}
+                      style={{
+                        padding: '8px 16px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                        border: 'none',
+                        color: 'white',
+                        fontWeight: 700,
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        boxShadow: 'var(--shadow-neon)'
+                      }}
+                    >
+                      Upgrade Reseller Plan
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
           </GlassCard>
         </div>
       </div>
+
+
+      {/* Checkout Payment Modal Overlay */}
+      <PaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        amount={checkoutAmount}
+        itemName={checkoutItemName}
+        itemType={checkoutItemType}
+        onSuccess={handleCheckoutSuccess}
+      />
     </div>
   );
 }

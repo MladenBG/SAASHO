@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, mockDb } from '@/lib/db';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,12 +11,47 @@ export async function OPTIONS() {
   return NextResponse.json({}, { headers: corsHeaders });
 }
 
+async function ensureSchema() {
+  try {
+    // Create support_chats table if not exists
+    await query(`
+      CREATE TABLE IF NOT EXISTS support_chats (
+        id SERIAL PRIMARY KEY,
+        session_id VARCHAR(100) NOT NULL,
+        sender VARCHAR(50) NOT NULL,
+        message TEXT NOT NULL,
+        attachment TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    // Ensure the attachment column is present
+    await query('ALTER TABLE support_chats ADD COLUMN IF NOT EXISTS attachment TEXT');
+
+    // Purge attachments older than 7 days (GDPR / storage cleanup)
+    await query("UPDATE support_chats SET attachment = NULL WHERE created_at < NOW() - INTERVAL '7 days'");
+  } catch (err) {
+    console.warn('Could not run support_chats schema migration (running mock or offline?):', err);
+  }
+
+  // Purge mockDb attachments older than 7 days for parity
+  if (mockDb && mockDb.support_chats) {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    mockDb.support_chats.forEach((m: any) => {
+      if (m.created_at && new Date(m.created_at) < sevenDaysAgo) {
+        m.attachment = null;
+      }
+    });
+  }
+}
+
 // Fetch messages/threads
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const sessionId = searchParams.get('session_id');
 
   try {
+    await ensureSchema();
+
     if (sessionId) {
       // Query specific thread history
       const res = await query(
@@ -30,7 +65,7 @@ export async function GET(req: NextRequest) {
     } else {
       // Query unique active session threads list
       const res = await query(
-        `SELECT DISTINCT ON (session_id) session_id, message, sender, created_at 
+        `SELECT DISTINCT ON (session_id) session_id, message, sender, created_at, attachment 
          FROM support_chats 
          ORDER BY session_id, id DESC`
       );
@@ -55,9 +90,10 @@ export async function GET(req: NextRequest) {
 // Write a message
 export async function POST(req: NextRequest) {
   try {
-    const { session_id, sender, message } = await req.json();
+    await ensureSchema();
+    const { session_id, sender, message, attachment } = await req.json();
 
-    if (!session_id || !sender || !message) {
+    if (!session_id || !sender || (!message && !attachment)) {
       return NextResponse.json(
         { success: false, error: 'Missing chat params' },
         { status: 400, headers: corsHeaders }
@@ -65,8 +101,8 @@ export async function POST(req: NextRequest) {
     }
 
     const res = await query(
-      'INSERT INTO support_chats (session_id, sender, message) VALUES ($1, $2, $3) RETURNING *',
-      [session_id, sender, message]
+      'INSERT INTO support_chats (session_id, sender, message, attachment) VALUES ($1, $2, $3, $4) RETURNING *',
+      [session_id, sender, message || '', attachment || null]
     );
 
     return NextResponse.json(

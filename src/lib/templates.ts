@@ -1,6 +1,6 @@
 export interface BuilderInput {
   name: string;
-  niche: 'hairdresser' | 'car_dealership' | 'restaurant' | 'blog';
+  niche: 'hairdresser' | 'car_dealership' | 'restaurant' | 'blog' | 'auto_mechanic' | 'perfumes';
   accentColor: string;
   heroTitle: string;
   heroSubtitle: string;
@@ -44,6 +44,10 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
       features = ['Pre-Owned Luxury Cars', 'Certified Pre-Owned', 'Flexible Financing', 'Trade-In Service'];
     } else if (input.niche === 'restaurant') {
       features = ['Gourmet Pizzas', 'Handcrafted Pastas', 'Authentic Desserts', 'Exquisite Wine List'];
+    } else if (input.niche === 'auto_mechanic') {
+      features = ['Engine Diagnostics', 'Brake Systems Repair', 'Routine Maintenance', 'Transmission Service'];
+    } else if (input.niche === 'perfumes') {
+      features = ['Artisanal Perfumes', 'Luxury Colognes', 'Essential Oil Blends', 'Custom Fragrance Profiling'];
     } else {
       features = ['Web Development Tips', 'Next.js Tutorials', 'UI/UX Best Practices', 'Database Guides'];
     }
@@ -71,14 +75,20 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     } else if (input.niche === 'blog') {
       const ids = ['1504868584819-f8e8b4b6d7e3', '1451187580459-43490279c0fa', '1460925895917-afdab827c52f', '1501504905252-473c47e087f8'];
       return `https://images.unsplash.com/photo-${ids[index % ids.length]}?q=80&w=300&auto=format&fit=crop`;
+    } else if (input.niche === 'auto_mechanic') {
+      const ids = ['1530047900-50b2c3d0f1df', '1486006920555-c77dce18193b', '1507679799987-c73779587ccf', '1517524206127-48bbd363f3d7'];
+      return `https://images.unsplash.com/photo-${ids[index % ids.length]}?q=80&w=300&auto=format&fit=crop`;
+    } else if (input.niche === 'perfumes') {
+      const ids = ['1547887537-6158d64c35b3', '1592945403244-b3fbafd7f539', '1594035910387-fea47794261f', '1616949755610-8c9bbc08f138'];
+      return `https://images.unsplash.com/photo-${ids[index % ids.length]}?q=80&w=300&auto=format&fit=crop`;
     }
     return '';
   };
 
   // 1. Math-cohesive Theme Computations based on HSL sliders!
-  const defaultHues = { hairdresser: 260, car_dealership: 190, restaurant: 330, blog: 150 };
-  const defaultSats = { hairdresser: 90, car_dealership: 95, restaurant: 85, blog: 75 };
-  const defaultLights = { hairdresser: 66, car_dealership: 44, restaurant: 60, blog: 47 };
+  const defaultHues = { hairdresser: 260, car_dealership: 190, restaurant: 330, blog: 150, auto_mechanic: 25, perfumes: 350 };
+  const defaultSats = { hairdresser: 90, car_dealership: 95, restaurant: 85, blog: 75, auto_mechanic: 85, perfumes: 80 };
+  const defaultLights = { hairdresser: 66, car_dealership: 44, restaurant: 60, blog: 47, auto_mechanic: 50, perfumes: 55 };
 
   const hue = (input.primaryHue !== undefined && input.primaryHue !== null) ? input.primaryHue : defaultHues[input.niche];
   const sat = (input.primarySaturation !== undefined && input.primarySaturation !== null) ? input.primarySaturation : defaultSats[input.niche];
@@ -108,6 +118,8 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     input.niche === 'hairdresser' ? 'https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=1200&auto=format&fit=crop' :
     input.niche === 'car_dealership' ? 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=1200&auto=format&fit=crop' :
     input.niche === 'restaurant' ? 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=1200&auto=format&fit=crop' :
+    input.niche === 'auto_mechanic' ? 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?q=80&w=1200&auto=format&fit=crop' :
+    input.niche === 'perfumes' ? 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=1200&auto=format&fit=crop' :
     'https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=1200&auto=format&fit=crop'
   );
 
@@ -115,6 +127,8 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     input.niche === 'hairdresser' ? 'https://images.unsplash.com/photo-1521590832167-7bcbfea60f2d?q=80&w=600&auto=format&fit=crop' :
     input.niche === 'car_dealership' ? 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?q=80&w=600&auto=format&fit=crop' :
     input.niche === 'restaurant' ? 'https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?q=80&w=600&auto=format&fit=crop' :
+    input.niche === 'auto_mechanic' ? 'https://images.unsplash.com/photo-1517524206127-48bbd363f3d7?q=80&w=600&auto=format&fit=crop' :
+    input.niche === 'perfumes' ? 'https://images.unsplash.com/photo-1594035910387-fea47794261f?q=80&w=600&auto=format&fit=crop' :
     'https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=1200&auto=format&fit=crop'
   );
 
@@ -123,6 +137,8 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     input.niche === 'hairdresser' ? 'Book Now' :
     input.niche === 'car_dealership' ? 'Browse Fleet' :
     input.niche === 'restaurant' ? 'Reserve Table' :
+    input.niche === 'auto_mechanic' ? 'Book Service' :
+    input.niche === 'perfumes' ? 'Shop Collection' :
     'Subscribe'
   );
 
@@ -132,6 +148,8 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     input.niche === 'hairdresser' ? 'We are a dedicated collective of professional hair stylists and barbers. Founded on the principle of premium aesthetics, we aim to ensure every guest walks out feeling confident, refreshed, and completely redefined. We only use premium organic hair care products, ensuring that your hair stays healthy, shiny, and fully nourished.' :
     input.niche === 'car_dealership' ? `At ${input.name}, we hold our vehicle standards to the highest degree. We believe buying a car is more than a transaction — it's an investment in your lifestyle, speed, and safety. Our dedicated financial consultants can customize leasing and loan opportunities to perfectly align with your target budget.` :
     input.niche === 'restaurant' ? `We pride ourselves on offering a comprehensive gastronomic journey. Established in 2012, our dining concept bridges traditional European heritage with visionary modern cooking styles. Every dish tells a unique culinary story. Join us today and elevate your dining standards.` :
+    input.niche === 'auto_mechanic' ? `At ${input.name}, we are a team of certified master technicians dedicated to providing high-quality repair and maintenance services. From routine oil changes and brake alignments to complex engine diagnostics, we use state-of-the-art diagnostic equipment to ensure your vehicle gets the premium care it deserves.` :
+    input.niche === 'perfumes' ? `Founded by passionate master perfumers, ${input.name} represents the pinnacle of luxury olfactory craftsmanship. We source rare, organic botanical extracts from around the world to blend perfumes that evoke emotion, capture memories, and outline your unique identity.` :
     `Subscribe to the ${input.name} newsletter and get full-length technical research guides delivered straight to your inbox weekly.`
   );
 
@@ -687,7 +705,7 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
       </div>
     </section>
     `;
-  } else {
+  } else if (input.niche === 'blog') {
     nicheBody = `
     <!-- Hero Section -->
     <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(20,24,33,0.96), rgba(20,24,33,0.85)), url('${heroImg}');">
@@ -734,6 +752,110 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
           <input type="email" placeholder="Enter your email address" required class="form-input" />
           <button type="submit" class="btn btn-primary" style="background: ${primaryColor};">${ctaText}</button>
         </form>
+      </div>
+    </section>
+    `;
+  } else if (input.niche === 'auto_mechanic') {
+    nicheBody = `
+    <!-- Hero Section -->
+    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(15,15,20,0.92), rgba(15,15,20,0.8)), url('${heroImg}');">
+      <div class="container hero-content">
+        <span class="badge">Expert Car Care</span>
+        <h1>${input.heroTitle}</h1>
+        <p>${input.heroSubtitle}</p>
+        <div class="hero-actions">
+          <a href="#services" class="btn btn-primary">${ctaText}</a>
+          <a href="#contact" class="btn btn-secondary">Get a Quote</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services Grid -->
+    <section id="services" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Our Mechanical Services</h2>
+          <p>Certified auto maintenance and precision diagnostic repairs for all makes and models.</p>
+        </div>
+        <div class="grid grid-4">
+          ${features.map((feat, i) => `
+            <div class="card">
+              <div class="card-icon" style="color: ${primaryColor};">🔧</div>
+              <h3>${feat}</h3>
+              <p>Top-tier certified mechanic solutions backed by our comprehensive service warranty.</p>
+              <span class="price">From $49</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section bg-light">
+      <div class="container grid grid-2 align-center">
+        <div>
+          <h2>${aboutTitle}</h2>
+          <p>${aboutText}</p>
+          <a href="#contact" class="btn btn-primary">Schedule Appointment</a>
+        </div>
+        <div>
+          <img src="${aboutImg}" class="img-responsive rounded shadow" alt="Auto Shop Repair Garage" />
+        </div>
+      </div>
+    </section>
+    `;
+  } else {
+    // perfumes niche
+    nicheBody = `
+    <!-- Hero Section -->
+    <section id="hero" class="hero" style="background-image: linear-gradient(135deg, rgba(20,15,20,0.95), rgba(20,15,20,0.85)), url('${heroImg}');">
+      <div class="container hero-content">
+        <span class="badge">Luxury Fragrances</span>
+        <h1>${input.heroTitle}</h1>
+        <p>${input.heroSubtitle}</p>
+        <div class="hero-actions">
+          <a href="#services" class="btn btn-primary">${ctaText}</a>
+          <a href="#contact" class="btn btn-secondary">Explore Scents</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collection Grid -->
+    <section id="services" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Our Signature Collection</h2>
+          <p>Hand-poured luxury scents, artisanal fragrances, and custom essential oils.</p>
+        </div>
+        <div class="grid grid-4">
+          ${features.map((feat, i) => `
+            <div class="card card-food">
+              <img src="${getDefaultFeatureImg(i)}" class="food-img" alt="${feat}" style="height: 220px; object-fit: cover;" />
+              <div class="card-body">
+                <h3>${feat}</h3>
+                <p>Curated botanical blend combining top, heart, and base aroma notes.</p>
+                <div class="food-footer">
+                  <span class="price">$75.00</span>
+                  <a href="#contact" class="btn btn-sm btn-primary">Order Bottle</a>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section bg-light">
+      <div class="container grid grid-2 align-center">
+        <div>
+          <img src="${aboutImg}" class="img-responsive rounded shadow" alt="Perfume Bottles Ingredients" />
+        </div>
+        <div>
+          <h2>${aboutTitle}</h2>
+          <p>${aboutText}</p>
+          <a href="#contact" class="btn btn-primary">Fragrance Consultation</a>
+        </div>
       </div>
     </section>
     `;

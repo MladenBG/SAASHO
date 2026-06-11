@@ -4,7 +4,13 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     company_name VARCHAR(255),
+    first_name VARCHAR(100),
+    last_name VARCHAR(100),
+    country VARCHAR(100),
+    town VARCHAR(100),
     role VARCHAR(50) DEFAULT 'client',
+    plan VARCHAR(50) DEFAULT 'starter',
+    status VARCHAR(50) DEFAULT 'active',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -52,6 +58,7 @@ CREATE TABLE IF NOT EXISTS support_chats (
     session_id VARCHAR(100) NOT NULL, -- Unique ID per visitor session
     sender VARCHAR(50) NOT NULL, -- 'client', 'admin'
     message TEXT NOT NULL,
+    attachment TEXT, -- Base64 encoded file payload
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -62,3 +69,10 @@ CREATE TABLE IF NOT EXISTS sales (
     item_type VARCHAR(100) NOT NULL, -- 'domain', 'hosting', 'builder_plan'
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Seed Default Users
+INSERT INTO users (email, password_hash, company_name, role, plan, first_name, last_name, country, town) 
+VALUES 
+('admin@test.com', '123456', 'Test HQ', 'admin', 'agency', 'Admin', 'User', 'Germany', 'Berlin'),
+('client@test.com', '123456', 'Alpha Agency', 'client', 'starter', 'Alpha', 'Client', 'Serbia', 'Novi Sad')
+ON CONFLICT (email) DO NOTHING;

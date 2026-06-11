@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 interface DynamicPreviewBoxProps {
-  category: 'navbar' | 'layout' | 'fiber3d';
+  category: 'navbar' | 'layout' | 'fiber3d' | 'html-core';
   index: number;
 }
 
@@ -9,6 +9,7 @@ export default function DynamicPreviewBox({ category, index }: DynamicPreviewBox
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<string>('Home');
   const [radialHover, setRadialHover] = useState<boolean>(false);
+  const [previewDevice, setPreviewDevice] = useState<'laptop' | 'tablet' | 'mobile'>('laptop');
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Generate a distinct hue spectrum bound directly to index (1 to 30)
@@ -19,6 +20,51 @@ export default function DynamicPreviewBox({ category, index }: DynamicPreviewBox
 
   const icons = ['📊', '📁', '⚙️', '🔍', '💾', '🔒', '🔑', '☁️', '🌍', '🖥️', '✉️', '📈', '🔔', '🔋', '🏆', '💎', '🚀', '🔮', '🎧', '📸', '🎨', '🚀', '⚡', '✨', '🔥', '👾', '🌀', '🎮', '💡', '🎵'];
   const getIcon = (offset: number) => icons[(index + offset) % icons.length];
+
+  const wrapResponsive = (content: React.ReactNode) => {
+    const widthVal = previewDevice === 'laptop' ? '100%' : previewDevice === 'tablet' ? '380px' : '240px';
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+        {/* Device resizer toolbar */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '4px', marginBottom: '4px' }}>
+          {[
+            { id: 'laptop', label: '💻 Laptop' },
+            { id: 'tablet', label: '📟 Tablet' },
+            { id: 'mobile', label: '📱 Phone' }
+          ].map(dev => (
+            <button
+              key={dev.id}
+              onClick={() => setPreviewDevice(dev.id as any)}
+              style={{
+                padding: '2px 8px',
+                borderRadius: '6px',
+                background: previewDevice === dev.id ? 'var(--primary)' : 'rgba(255,255,255,0.02)',
+                border: '1px solid var(--border-glass)',
+                color: 'white',
+                fontWeight: 600,
+                fontSize: '9px',
+                cursor: 'pointer',
+                transition: 'var(--transition)'
+              }}
+            >
+              {dev.label}
+            </button>
+          ))}
+        </div>
+        {/* Responsive centered wrapper */}
+        <div 
+          style={{ 
+            width: widthVal, 
+            margin: '0 auto', 
+            transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+            position: 'relative'
+          }}
+        >
+          {content}
+        </div>
+      </div>
+    );
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -44,7 +90,7 @@ export default function DynamicPreviewBox({ category, index }: DynamicPreviewBox
       const animIndex = index % 30;
 
       // 30 DISTINCT MATHEMATICAL CANVAS PHYSICS / BACKGROUND ENGINES
-      if (category === 'navbar') {
+      if (category === 'navbar' || (category === 'html-core' && (index % 30) < 15)) {
         // Anim 0: Flowing ambient HSL particles
         if (animIndex === 0) {
           ctx.fillStyle = `hsla(${cardHue}, 80%, 55%, 0.15)`;
@@ -207,7 +253,7 @@ export default function DynamicPreviewBox({ category, index }: DynamicPreviewBox
           ctx.fillStyle = `hsla(${cardHue}, 80%, 60%, 0.18)`;
           for (let x = cx - 120; x <= cx + 120; x += 16) {
             for (let y = 10; y < h; y += 16) {
-              const pulse = 1 + Math.sin(time + x * 0.02 + y * 0.02) * 1.5;
+              const pulse = Math.abs(1 + Math.sin(time + x * 0.02 + y * 0.02) * 1.5);
               ctx.beginPath(); ctx.arc(x, y, pulse, 0, Math.PI * 2); ctx.fill();
             }
           }
@@ -363,7 +409,7 @@ export default function DynamicPreviewBox({ category, index }: DynamicPreviewBox
       // ==========================================
       // LAYOUTS BACKGROUND: 30 DISTINCT TECH GRIDS
       // ==========================================
-      else if (category === 'layout') {
+      else if (category === 'layout' || (category === 'html-core' && (index % 30) >= 15)) {
         const layoutMode = index % 30;
         ctx.fillStyle = `hsla(${cardHue}, 80%, 60%, 0.08)`;
         const spacing = 12 + (layoutMode % 6);
@@ -810,11 +856,284 @@ export default function DynamicPreviewBox({ category, index }: DynamicPreviewBox
     return () => cancelAnimationFrame(animFrame);
   }, [category, index, cardHue, primaryColor, secondaryColor]);
 
+  // RENDERS DEDICATED HTML & CSS ANIMATED NAVBARS AND LAYOUTS
+  if (category === 'html-core') {
+    const isNavbar = (index % 30) < 15;
+    const shapeMode = index % 15; // 0 to 14
+
+    return wrapResponsive(
+      <div style={{ padding: '0', background: '#090a12', borderRadius: '12px', height: '140px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+        {/* Dynamic Procedural Background Canvas */}
+        <canvas
+          ref={canvasRef}
+          width={400}
+          height={140}
+          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none' }}
+        />
+
+        {/* HTML / CSS Animated Components Visual Previews */}
+        {isNavbar ? (
+          <div style={{ width: '92%', display: 'flex', flexDirection: 'column', gap: '8px', zIndex: 2, position: 'relative' }}>
+            {/* 15 Premium Animated Navbars Shapes */}
+            {/* Shape 0: Frosted floating capsule pill */}
+            {shapeMode === 0 && (
+              <div style={{ height: '42px', background: 'rgba(255,255,255,0.03)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', boxShadow: `0 4px 15px ${primaryGlow}` }}>
+                <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>⚡ PILL-NAV</span>
+                <span style={{ fontSize: '8px', color: primaryColor }}>Home • Products</span>
+                <span style={{ fontSize: '8px', padding: '4px 8px', borderRadius: '12px', background: primaryColor, color: 'white', fontWeight: 800 }}>Start</span>
+              </div>
+            )}
+            {/* Shape 1: Cyber-Matrix Scanline */}
+            {shapeMode === 1 && (
+              <div style={{ height: '42px', background: '#07080d', border: `1.5px solid ${primaryColor}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', boxShadow: `0 0 10px ${primaryGlow}` }}>
+                <span style={{ fontSize: '9px', fontWeight: 800, color: '#00ffcc', textShadow: `0 0 5px ${primaryColor}` }}>⚡ CYBER-HUD</span>
+                <span style={{ fontSize: '8px', color: 'white', fontFamily: 'monospace' }}>[SYSTEM ONLINE]</span>
+              </div>
+            )}
+            {/* Shape 2: Left-Side Collapsible Dock */}
+            {shapeMode === 2 && (
+              <div style={{ width: '38px', height: '80px', background: 'rgba(15,15,25,0.9)', borderRight: `2px solid ${primaryColor}`, borderRadius: '6px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-around', padding: '6px 0' }}>
+                <span style={{ fontSize: '10px' }}>🏠</span>
+                <span style={{ fontSize: '10px' }}>📊</span>
+                <span style={{ fontSize: '6px', width: '6px', height: '6px', borderRadius: '50%', background: secondaryColor }}></span>
+              </div>
+            )}
+            {/* Shape 3: Radial Satellite Menu */}
+            {shapeMode === 3 && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>+</div>
+                <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#1d2038', border: '1px solid white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '9px' }}>⚙️</div>
+              </div>
+            )}
+            {/* Shape 4: Sleek Glowing Trace */}
+            {shapeMode === 4 && (
+              <div style={{ height: '40px', background: 'rgba(10,12,22,0.85)', borderBottom: `2.5px solid ${primaryColor}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 15px' }}>
+                <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>➖ SLIM-TRACE</span>
+                <span style={{ fontSize: '8px', color: primaryColor }}>active track</span>
+              </div>
+            )}
+            {/* Shape 5: Double-Decker Bento Reseller Console */}
+            {shapeMode === 5 && (
+              <div style={{ background: 'rgba(15,15,25,0.9)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', display: 'flex', flexDirection: 'column', padding: '4px 10px', gap: '4px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '2px', fontSize: '7px', color: primaryColor }}>
+                  <span>Telemetry: active</span>
+                  <span>{index * 2}%</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>🥞 BENTO-NAV</span>
+                  <span style={{ fontSize: '8px', color: secondaryColor }}>Setup</span>
+                </div>
+              </div>
+            )}
+            {/* Shape 6: Trapezoidal Origami Folded */}
+            {shapeMode === 6 && (
+              <div style={{ height: '40px', background: 'rgba(15,17,30,0.95)', border: `1px solid ${primaryColor}`, clipPath: 'polygon(0% 0%, 90% 0%, 100% 100%, 10% 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>📐 ORIGAMI</span>
+                <span style={{ fontSize: '8px', color: secondaryColor }}>Fold v{index}</span>
+              </div>
+            )}
+            {/* Shape 7: Neomorphic Soft Concave Tab Pill */}
+            {shapeMode === 7 && (
+              <div style={{ height: '42px', background: '#0a0c16', borderRadius: '20px', boxShadow: `inset 3px 3px 6px rgba(0,0,0,0.8), inset -3px -3px 6px ${primaryGlow}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px' }}>
+                <span style={{ fontSize: '9px', fontWeight: 800, color: primaryColor }}>🔵 NEOMORPHIC</span>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: secondaryColor }}></span>
+              </div>
+            )}
+            {/* Shape 8: Infinite Neon Text Marquee Banner */}
+            {shapeMode === 8 && (
+              <div style={{ height: '36px', background: '#07080d', border: '1px dashed rgba(255,255,255,0.12)', borderRadius: '8px', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+                <div style={{ display: 'flex', gap: '10px', fontSize: '8px', color: primaryColor, whiteSpace: 'nowrap', width: '100%' }}>
+                  <span>🚀 NEW RELEASES • DYNAMIC LAYOUTS • ACTIVE NAVBARS</span>
+                </div>
+              </div>
+            )}
+            {/* Shape 9: Liquid Magnetic Gravity Tab */}
+            {shapeMode === 9 && (
+              <div style={{ height: '40px', background: 'rgba(255,255,255,0.03)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
+                <span style={{ padding: '4px 8px', borderRadius: '6px', background: primaryColor, color: 'white', fontSize: '8px', fontWeight: 800 }}>Active</span>
+                <span style={{ fontSize: '8px', color: 'white' }}>Weld-Item</span>
+              </div>
+            )}
+            {/* Shape 10: Retro Monospace Terminal CLI Command Hub */}
+            {shapeMode === 10 && (
+              <div style={{ height: '42px', background: '#020205', border: '1px solid #00ff66', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 10px', fontFamily: 'monospace' }}>
+                <span style={{ color: '#00ff66', fontSize: '9px' }}>&gt; CLI v{index}</span>
+                <span style={{ fontSize: '8px', color: '#00ff66' }}>[LOCK]</span>
+              </div>
+            )}
+            {/* Shape 11: Triple-Slot Segmented Bento */}
+            {shapeMode === 11 && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr 1fr', gap: '5px', height: '42px' }}>
+                <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: 'white' }}>Brand</div>
+                <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: primaryColor, fontWeight: 800 }}>BENTO-{index}</div>
+                <div style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`, borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '9px' }}>⚡</div>
+              </div>
+            )}
+            {/* Shape 12: DNA Twist Bottom Helix */}
+            {shapeMode === 12 && (
+              <div style={{ height: '40px', background: 'rgba(10,12,22,0.9)', borderBottom: `2.5px dotted ${primaryColor}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 15px' }}>
+                <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>🧬 HELIX-NAV</span>
+                <span style={{ fontSize: '8px', color: secondaryColor }}>twisting nodes</span>
+              </div>
+            )}
+            {/* Shape 13: Cosmic Nebula Float */}
+            {shapeMode === 13 && (
+              <div style={{ height: '42px', background: 'rgba(255,255,255,0.02)', backdropFilter: 'blur(15px)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px' }}>
+                <span style={{ fontSize: '9px', fontWeight: 800, color: 'white' }}>🔮 NEBULA</span>
+                <span style={{ fontSize: '8px', color: primaryColor }}>galactic float</span>
+              </div>
+            )}
+            {/* Shape 14: Borderless Neon Anchor List */}
+            {shapeMode === 14 && (
+              <div style={{ height: '36px', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '15px' }}>
+                <span style={{ fontSize: '9px', fontWeight: 800, color: primaryColor, textShadow: `0 0 8px ${primaryGlow}` }}>Anchor-1</span>
+                <span style={{ fontSize: '9px', fontWeight: 800, color: 'rgba(255,255,255,0.6)' }}>Anchor-2</span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div style={{ width: '92%', display: 'flex', flexDirection: 'column', gap: '8px', zIndex: 2, position: 'relative' }}>
+            {/* 15 Premium Animated Layouts Shapes */}
+            {/* Shape 0: 3D Mouse Perspective Tilting Cards */}
+            {shapeMode === 0 && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+                {[1, 2, 3].map(c => (
+                  <div key={c} style={{ padding: '10px 4px', background: 'rgba(18,20,36,0.9)', borderRadius: '8px', border: `1px solid ${c === 1 ? primaryColor : 'rgba(255,255,255,0.03)'}`, textAlign: 'center', boxShadow: c === 1 ? `0 0 10px ${primaryGlow}` : 'none' }}>
+                    <div style={{ fontSize: '9px', fontWeight: 700, color: c === 1 ? primaryColor : 'white' }}>Tilt-{c}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* Shape 1: Staggered Masonry Portfolio Zoom Grid */}
+            {shapeMode === 1 && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                <div style={{ background: 'rgba(18,20,36,0.9)', borderRadius: '8px', padding: '12px', border: `1px solid ${primaryColor}`, fontSize: '8px', color: 'white', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span>🔍</span> <span>Masonry Item</span>
+                </div>
+                <div style={{ background: 'rgba(18,20,36,0.9)', borderRadius: '8px', padding: '12px', border: '1px solid rgba(255,255,255,0.03)', fontSize: '8px', color: 'rgba(255,255,255,0.5)' }}>Zoom Grid</div>
+              </div>
+            )}
+            {/* Shape 2: Neomorphic Pricing Matrix */}
+            {shapeMode === 2 && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '5px' }}>
+                {[1, 2, 3].map(c => (
+                  <div key={c} style={{ padding: '8px 4px', background: '#0a0c16', borderRadius: '6px', border: `1px solid ${c === 2 ? primaryColor : 'rgba(255,255,255,0.03)'}`, textAlign: 'center' }}>
+                    <div style={{ fontSize: '8px', color: 'white' }}>${c * 9}</div>
+                    <div style={{ fontSize: '6px', color: primaryColor }}>Tier {c}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* Shape 3: Horizontal Split Parallax */}
+            {shapeMode === 3 && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.5fr', gap: '6px' }}>
+                <div style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`, borderRadius: '6px', height: '40px' }}></div>
+                <div style={{ background: 'rgba(15,15,25,0.9)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', padding: '6px', fontSize: '8px', color: 'white' }}>Parallax Slide</div>
+              </div>
+            )}
+            {/* Shape 4: Animated SVG Chart */}
+            {shapeMode === 4 && (
+              <div style={{ background: 'rgba(10,12,22,0.9)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style={{ fontSize: '8px', color: 'white', display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Metrics telemetry</span>
+                  <span style={{ color: primaryColor }}>⚡ LIVE</span>
+                </div>
+                <div style={{ height: '2px', background: 'rgba(255,255,255,0.05)', borderRadius: '1px', position: 'relative', overflow: 'hidden' }}>
+                  <div style={{ position: 'absolute', top: 0, left: 0, width: '75%', height: '100%', background: primaryColor }}></div>
+                </div>
+              </div>
+            )}
+            {/* Shape 5: Bento Dashboard Grid */}
+            {shapeMode === 5 && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px' }}>
+                <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '4px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: primaryColor }}>Logs</div>
+                <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '4px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: 'white' }}>Billing</div>
+                <div style={{ background: primaryColor, borderRadius: '4px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: 'white' }}>Settings</div>
+              </div>
+            )}
+            {/* Shape 6: Sliding Workspace Tabs */}
+            {shapeMode === 6 && (
+              <div style={{ background: 'rgba(10,12,22,0.9)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '6px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ display: 'flex', gap: '4px', fontSize: '7px' }}>
+                  <span style={{ padding: '2px 6px', background: primaryColor, borderRadius: '4px', color: 'white' }}>Tab A</span>
+                  <span style={{ padding: '2px 6px', color: 'rgba(255,255,255,0.4)' }}>Tab B</span>
+                </div>
+                <div style={{ fontSize: '8px', color: 'rgba(255,255,255,0.6)' }}>Workspace container active.</div>
+              </div>
+            )}
+            {/* Shape 7: Retro Cyber HUD target scanner */}
+            {shapeMode === 7 && (
+              <div style={{ height: '42px', background: 'rgba(5,5,10,0.9)', border: `1.5px solid ${primaryColor}`, borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                <span style={{ color: primaryColor, fontSize: '12px' }}>🎯</span>
+                <span style={{ position: 'absolute', top: '2px', left: '4px', fontSize: '6px', color: 'rgba(255,255,255,0.3)', fontFamily: 'monospace' }}>SCANNING MARGINS...</span>
+              </div>
+            )}
+            {/* Shape 8: Infinite transform carousel */}
+            {shapeMode === 8 && (
+              <div style={{ display: 'flex', gap: '8px', overflow: 'hidden' }}>
+                {[1, 2, 3].map(c => (
+                  <div key={c} style={{ minWidth: '60px', padding: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', textAlign: 'center' }}>
+                    <span style={{ fontSize: '8px', color: 'white' }}>Card {c}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* Shape 9: Neomorphic click widget */}
+            {shapeMode === 9 && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                <div style={{ background: '#0a0c16', height: '36px', borderRadius: '8px', boxShadow: `3px 3px 6px rgba(0,0,0,0.8), -3px -3px 6px ${primaryGlow}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: 'white' }}>Convex</div>
+                <div style={{ background: '#0a0c16', height: '36px', borderRadius: '8px', boxShadow: `inset 2px 2px 4px rgba(0,0,0,0.8), inset -2px -2px 4px ${primaryGlow}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: primaryColor }}>Concave</div>
+              </div>
+            )}
+            {/* Shape 10: Perspective Wireframe Cube */}
+            {shapeMode === 10 && (
+              <div style={{ background: 'rgba(10,12,22,0.9)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '10px', color: primaryColor }}>🧊</span>
+                <span style={{ fontSize: '8px', color: 'white' }}>Perspective Wireframe Grid</span>
+              </div>
+            )}
+            {/* Shape 11: Solar Orbits resource loading */}
+            {shapeMode === 11 && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', height: '40px' }}>
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: primaryColor }}></div>
+                <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: secondaryColor }}></div>
+                <span style={{ fontSize: '8px', color: 'white' }}>Solar telemetry loaded</span>
+              </div>
+            )}
+            {/* Shape 12: DNA Twist Cards deck */}
+            {shapeMode === 12 && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                <div style={{ borderLeft: `3.5px solid ${primaryColor}`, background: 'rgba(255,255,255,0.02)', padding: '6px', borderRadius: '4px', fontSize: '7px', color: 'white' }}>Double Helix Deck A</div>
+                <div style={{ borderLeft: `3.5px solid ${secondaryColor}`, background: 'rgba(255,255,255,0.02)', padding: '6px', borderRadius: '4px', fontSize: '7px', color: 'white' }}>Double Helix Deck B</div>
+              </div>
+            )}
+            {/* Shape 13: Neon equalizer sound waves */}
+            {shapeMode === 13 && (
+              <div style={{ background: 'rgba(15,15,25,0.9)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-around', height: '42px' }}>
+                {[1, 2, 3, 4, 5].map(b => (
+                  <div key={b} style={{ width: '4px', height: `${12 + (b * 4)}px`, background: primaryColor, borderRadius: '2px' }}></div>
+                ))}
+                <span style={{ fontSize: '8px', color: 'white' }}>Equalizer frequency tracking</span>
+              </div>
+            )}
+            {/* Shape 14: Liquid metal plasma panel tabs */}
+            {shapeMode === 14 && (
+              <div style={{ background: `linear-gradient(135deg, ${primaryGlow}, rgba(255,255,255,0.01))`, border: '1px solid rgba(255,255,255,0.08)', borderRadius: '10px', padding: '6px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: '8px', color: 'white', fontWeight: 800 }}>Liquid Metal Plasma UI</span>
+                <span style={{ padding: '2px 6px', background: primaryColor, borderRadius: '6px', color: 'white', fontSize: '7px' }}>90fps</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   // RENDERS 30 STRUCTURALLY DISTINCT NAVBAR SHAPES & LAYOUTS
   if (category === 'navbar') {
     const shapeMode = index % 30;
 
-    return (
+    return wrapResponsive(
       <div style={{ padding: '0', background: '#090a12', borderRadius: '12px', height: '140px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
         {/* Dynamic Procedural Background Canvas */}
         <canvas
@@ -825,15 +1144,62 @@ export default function DynamicPreviewBox({ category, index }: DynamicPreviewBox
         />
 
         {/* 30 ARCHITECTURALLY DIFFERENT NAVBAR SHAPES */}
-        {/* Shape 0: Frosted Capsule Pill */}
+        {/* Shape 0: Frosted Capsule Megamenu with Nested Subcategories & Dropdowns */}
         {shapeMode === 0 && (
-          <div style={{ width: '90%', height: '48px', background: 'rgba(255,255,255,0.03)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', boxShadow: '0 8px 32px rgba(0,0,0,0.3)', zIndex: 2, position: 'relative' }}>
-            <div style={{ fontWeight: 800, color: 'white', fontSize: '10px' }}>💊 CAPSULE-{index}</div>
-            <div style={{ display: 'flex', gap: '8px', fontSize: '9px', color: 'rgba(255,255,255,0.5)', fontWeight: 600 }}>
-              <span style={{ color: 'white' }}>Link1</span>
-              <span>Link2</span>
+          <div 
+            onMouseEnter={() => setRadialHover(true)}
+            onMouseLeave={() => setRadialHover(false)}
+            style={{ width: '92%', height: '48px', background: 'rgba(255,255,255,0.03)', backdropFilter: 'blur(15px)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', boxShadow: '0 8px 32px rgba(0,0,0,0.3)', zIndex: 50, position: 'relative' }}
+          >
+            <div style={{ fontWeight: 900, color: 'white', fontSize: '10px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{ color: primaryColor }}>⚡</span> MEGAMENU
             </div>
-            <button style={{ padding: '4px 10px', borderRadius: '12px', background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`, border: 'none', color: 'white', fontSize: '9px', fontWeight: 700 }}>Action</button>
+            
+            <div style={{ display: 'flex', gap: '14px', fontSize: '9px', color: 'rgba(255,255,255,0.6)', fontWeight: 700, position: 'relative' }}>
+              <span style={{ cursor: 'pointer', color: radialHover ? 'white' : 'inherit', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                Dropdown ▾
+              </span>
+              <span style={{ cursor: 'pointer' }}>Pricing</span>
+              
+              {/* Premium Subcategory Panel */}
+              <div 
+                style={{
+                  position: 'absolute',
+                  top: '25px',
+                  left: '-40px',
+                  background: '#0d0f1a',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '10px',
+                  padding: '12px',
+                  display: 'flex',
+                  gap: '15px',
+                  opacity: radialHover ? 1 : 0,
+                  visibility: radialHover ? 'visible' : 'hidden',
+                  transform: radialHover ? 'translateY(0)' : 'translateY(8px)',
+                  transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.15)',
+                  boxShadow: `0 10px 30px rgba(0,0,0,0.6), 0 0 15px ${primaryGlow}`,
+                  zIndex: 100,
+                  width: '210px'
+                }}
+              >
+                <div>
+                  <h4 style={{ color: primaryColor, fontSize: '8px', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>HTML Templates</h4>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '8px', color: 'rgba(255,255,255,0.5)' }}>
+                    <span>🔲 Bento Grid layouts</span>
+                    <span>🔋 3D Canvas Previews</span>
+                  </div>
+                </div>
+                <div style={{ borderLeft: '1px solid rgba(255,255,255,0.05)', paddingLeft: '10px' }}>
+                  <h4 style={{ color: secondaryColor, fontSize: '8px', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>React / Next</h4>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '8px', color: 'rgba(255,255,255,0.5)' }}>
+                    <span>🌀 Fiber Attractors</span>
+                    <span>💊 Neomorphic Cards</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <button style={{ padding: '5px 12px', borderRadius: '12px', background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`, border: 'none', color: 'white', fontSize: '9px', fontWeight: 800, cursor: 'pointer', boxShadow: `0 4px 12px ${primaryGlow}` }}>Get Pro</button>
           </div>
         )}
 
@@ -1194,7 +1560,7 @@ export default function DynamicPreviewBox({ category, index }: DynamicPreviewBox
 
   // Renders Card Grid Sandbox layout
   if (category === 'layout') {
-    return (
+    return wrapResponsive(
       <div style={{ padding: '24px 15px', background: '#090a12', borderRadius: '12px', height: '140px', display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative', overflow: 'hidden' }}>
         <canvas
           ref={canvasRef}
@@ -1231,7 +1597,7 @@ export default function DynamicPreviewBox({ category, index }: DynamicPreviewBox
   }
 
   // 3D/FIBER CANVAS RENDERING BLOCK (30 distinct simulation modes)
-  return (
+  return wrapResponsive(
     <div style={{ padding: '10px', background: '#05060a', borderRadius: '12px', height: '140px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
       <canvas
         ref={canvasRef}

@@ -3,11 +3,17 @@ import { query } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   try {
-    const { email, password, company_name } = await req.json();
+    const { email, password, company_name, first_name, last_name, country, town } = await req.json();
 
-    if (!email || !password || !company_name) {
+    if (!email || !password || !company_name || !first_name || !last_name || !country || !town) {
       return NextResponse.json({ success: false, error: 'Missing required registration parameters' }, { status: 400 });
     }
+
+    // Dynamic schema migrations for new columns
+    await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name VARCHAR(100)`);
+    await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name VARCHAR(100)`);
+    await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS country VARCHAR(100)`);
+    await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS town VARCHAR(100)`);
 
     // 1. Check if user already exists
     const checkUser = await query('SELECT * FROM users WHERE email = $1', [email]);
@@ -16,11 +22,10 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Insert new client user into PostgreSQL
-    // For local mock DB, query() will automatically push to mockDb.users!
     const insertRes = await query(
-      `INSERT INTO users (email, password_hash, company_name, role) 
-       VALUES ($1, $2, $3, 'client') RETURNING *`,
-      [email.trim(), password, company_name.trim()]
+      `INSERT INTO users (email, password_hash, company_name, role, first_name, last_name, country, town) 
+       VALUES ($1, $2, $3, 'client', $4, $5, $6, $7) RETURNING *`,
+      [email.trim(), password, company_name.trim(), first_name.trim(), last_name.trim(), country.trim(), town.trim()]
     );
 
     const newUser = insertRes.rows[0];

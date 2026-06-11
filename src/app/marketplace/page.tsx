@@ -5,20 +5,26 @@ import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import GlassCard from '@/components/GlassCard';
 import DynamicPreviewBox from '@/components/DynamicPreviewBox';
+import PaymentModal from '@/components/PaymentModal';
 import { getMarketplaceAssets, UIAsset } from '@/lib/marketplaceAssets';
 import { 
   Layers,
   Menu,
   Grid,
   Sparkles,
-  Copy
+  Copy,
+  Code
 } from 'lucide-react';
 
 export default function PublicMarketplacePage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeTabMap, setActiveTabMap] = useState<Record<string, 'html-css-js' | 'react-tailwind'>>({});
-  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [showPaymentModal, setShowPaymentModal] = useState<boolean>(false);
+  const [checkoutAmount, setCheckoutAmount] = useState<number>(9.99);
   const [selectedAssetName, setSelectedAssetName] = useState<string>('');
+  const [unlockedAssets, setUnlockedAssets] = useState<string[]>([]);
+  const [isUpgraded, setIsUpgraded] = useState<boolean>(false);
+  const [checkoutItemName, setCheckoutItemName] = useState<string>('');
   
   // Load 90 distinct premium UI assets
   const assets: UIAsset[] = getMarketplaceAssets();
@@ -30,7 +36,30 @@ export default function PublicMarketplacePage() {
 
   const handleActionClick = (assetName: string) => {
     setSelectedAssetName(assetName);
-    setShowAuthModal(true);
+    const wantUpgrade = window.confirm(
+      `🔒 Component Codebase Locked!\n\n` +
+      `Choose your access option:\n` +
+      `• Press OK to upgrade to the Reseller Agency Plan ($89.00) to unlock all 90 components.\n` +
+      `• Press Cancel to purchase only this single component codebase ($9.99).`
+    );
+    if (wantUpgrade) {
+      setCheckoutAmount(89.00);
+      setCheckoutItemName('Reseller Agency Plan Upgrade');
+    } else {
+      setCheckoutAmount(9.99);
+      setCheckoutItemName(`Single Component: ${assetName}`);
+    }
+    setShowPaymentModal(true);
+  };
+
+  const handleCheckoutSuccess = () => {
+    if (checkoutAmount === 89.00) {
+      setIsUpgraded(true);
+      alert("Success! You have successfully upgraded to the Reseller Agency Plan. All component codebases are now fully unlocked!");
+    } else {
+      setUnlockedAssets(prev => [...prev, selectedAssetName]);
+      alert(`Success! You have purchased: ${selectedAssetName}. The code for this component is now fully unlocked!`);
+    }
   };
 
   return (
@@ -82,7 +111,8 @@ export default function PublicMarketplacePage() {
             { id: 'all', label: 'All UI Packages', icon: Layers },
             { id: 'navbar', label: '30 Navbars & Headers', icon: Menu },
             { id: 'layout', label: '30 Grids & Layouts', icon: Grid },
-            { id: 'fiber3d', label: '30 Fiber 3D Animations', icon: Sparkles }
+            { id: 'fiber3d', label: '30 Fiber 3D Animations', icon: Sparkles },
+            { id: 'html-core', label: '30 HTML Navbars & Layouts', icon: Code }
           ].map(cat => {
             const Icon = cat.icon;
             return (
@@ -192,7 +222,14 @@ export default function PublicMarketplacePage() {
                     </div>
 
                     <button
-                      onClick={() => handleActionClick(asset.name)}
+                      onClick={() => {
+                        if (isUpgraded || unlockedAssets.includes(asset.name)) {
+                          navigator.clipboard.writeText(sampleCode);
+                          alert("Code copied to clipboard successfully!");
+                        } else {
+                          handleActionClick(asset.name);
+                        }
+                      }}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -211,11 +248,15 @@ export default function PublicMarketplacePage() {
                     </button>
                   </div>
 
-                  {/* Blurred Code Box */}
+                  {/* Blurred Code Box with Paywall Lock for Guests */}
                   <div style={{ height: '200px', position: 'relative', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-glass)' }}>
                     <textarea
                       readOnly
-                      value={`${sampleCode}\n\n... [🔒 SOURCE CODE LOCKED - LOG IN OR REGISTER]`}
+                      value={
+                        (isUpgraded || unlockedAssets.includes(asset.name))
+                          ? sampleCode
+                          : sampleCode.split('\n').slice(0, 5).join('\n') + '\n\n... [🔒 PURCHASE OR UPGRADE TO UNLOCK PRODUCTION CODE]'
+                      }
                       style={{
                         width: '100%',
                         height: '100%',
@@ -227,91 +268,58 @@ export default function PublicMarketplacePage() {
                         padding: '16px',
                         resize: 'none',
                         outline: 'none',
-                        filter: 'blur(5.5px)',
-                        userSelect: 'none',
-                        pointerEvents: 'none',
+                        filter: (isUpgraded || unlockedAssets.includes(asset.name)) ? 'none' : 'blur(5.5px)',
+                        userSelect: (isUpgraded || unlockedAssets.includes(asset.name)) ? 'auto' : 'none',
+                        pointerEvents: (isUpgraded || unlockedAssets.includes(asset.name)) ? 'auto' : 'none',
                         lineHeight: 1.6
                       }}
                     />
 
-                    {/* Guest Conversion Glass Layer Overlay */}
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        background: 'rgba(7, 8, 13, 0.85)',
-                        backdropFilter: 'blur(6px)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '24px',
-                        gap: '12px',
-                        zIndex: 10,
-                        textAlign: 'center'
-                      }}
-                    >
-                      <div 
+                    {/* Locked Paywall Glass Layer */}
+                    {!(isUpgraded || unlockedAssets.includes(asset.name)) && (
+                      <div
                         style={{
-                          width: '45px',
-                          height: '45px',
-                          borderRadius: '50%',
-                          background: 'rgba(139, 92, 246, 0.1)',
-                          border: '1px solid rgba(139, 92, 246, 0.3)',
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          background: 'rgba(7, 8, 13, 0.85)',
+                          backdropFilter: 'blur(8px)',
                           display: 'flex',
+                          flexDirection: 'column',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: '18px',
-                          boxShadow: '0 0 15px rgba(139, 92, 246, 0.2)'
+                          padding: '20px',
+                          gap: '12px',
+                          zIndex: 10,
+                          textAlign: 'center'
                         }}
                       >
-                        🔒
-                      </div>
-                      <h4 style={{ fontSize: '15px', fontWeight: 800, color: 'white', margin: 0 }}>
-                        Code Package Locked
-                      </h4>
-                      <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: 0, maxWidth: '320px', lineHeight: 1.4 }}>
-                        Get copy-paste rights and download fully functioning source codes! Sign up or log in to unlock this pack.
-                      </p>
-                      
-                      <div style={{ display: 'flex', gap: '10px', width: '100%', justifyContent: 'center', marginTop: '4px' }}>
-                        <Link
-                          href="/login"
+                        <h4 style={{ fontSize: '15px', fontWeight: 800, color: 'white', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          🔒 Component Code Locked
+                        </h4>
+                        <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: 0, maxWidth: '280px', lineHeight: 1.4 }}>
+                          Purchase or Upgrade to Agency Premium to copy production-ready code.
+                        </p>
+                        <button
+                          onClick={() => handleActionClick(asset.name)}
                           style={{
-                            padding: '8px 18px',
-                            borderRadius: '8px',
-                            background: 'rgba(255,255,255,0.03)',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            color: 'white',
-                            fontWeight: 700,
-                            fontSize: '11px',
-                            textDecoration: 'none',
-                            transition: 'var(--transition)'
-                          }}
-                        >
-                          Sign In
-                        </Link>
-                        <Link
-                          href="/register"
-                          style={{
-                            padding: '8px 18px',
-                            borderRadius: '8px',
+                            padding: '6px 14px',
+                            borderRadius: 'var(--radius-sm)',
                             background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                            border: 'none',
                             color: 'white',
                             fontWeight: 700,
                             fontSize: '11px',
-                            textDecoration: 'none',
-                            boxShadow: 'var(--shadow-neon)',
-                            transition: 'var(--transition)'
+                            cursor: 'pointer',
+                            boxShadow: 'var(--shadow-neon)'
                           }}
                         >
-                          Register Free &rarr;
-                        </Link>
+                          Unlock Code Package
+                        </button>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               </GlassCard>
@@ -320,106 +328,15 @@ export default function PublicMarketplacePage() {
         </div>
       </main>
 
-      {/* Auth Prompt Modal Overlay */}
-      {showAuthModal && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(4, 5, 8, 0.8)',
-            backdropFilter: 'blur(10px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2000,
-            padding: '20px'
-          }}
-        >
-          <div style={{ width: '100%', maxWidth: '440px' }}>
-            <GlassCard glow glowColor="purple" style={{ padding: '40px', position: 'relative' }}>
-              <button
-                onClick={() => setShowAuthModal(false)}
-                style={{
-                  position: 'absolute',
-                  top: '15px',
-                  right: '15px',
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  fontSize: '18px',
-                  cursor: 'pointer'
-                }}
-              >
-                ✕
-              </button>
-
-              <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                <div 
-                  style={{
-                    width: '60px',
-                    height: '60px',
-                    borderRadius: '50%',
-                    background: 'rgba(139, 92, 246, 0.1)',
-                    border: '1px solid rgba(139, 92, 246, 0.3)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '24px',
-                    margin: '0 auto 16px',
-                    boxShadow: '0 0 20px rgba(139, 92, 246, 0.2)'
-                  }}
-                >
-                  ⚡
-                </div>
-                <h3 style={{ fontSize: '22px', fontWeight: 800, color: 'white', margin: '0 0 8px 0' }}>
-                  Register / Sign In Required
-                </h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '13px', lineHeight: 1.5, margin: 0 }}>
-                  To download or copy the clean codebase for **"{selectedAssetName}"**, you need to have a registered WebCraft Reseller Account.
-                </p>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <Link
-                  href="/register"
-                  style={{
-                    padding: '12px',
-                    borderRadius: '10px',
-                    background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-                    color: 'white',
-                    fontWeight: 700,
-                    textDecoration: 'none',
-                    textAlign: 'center',
-                    boxShadow: 'var(--shadow-neon)',
-                    display: 'block'
-                  }}
-                >
-                  Create Free Reseller Account
-                </Link>
-                <Link
-                  href="/login"
-                  style={{
-                    padding: '12px',
-                    borderRadius: '10px',
-                    background: 'rgba(255,255,255,0.03)',
-                    border: '1px solid rgba(255,255,255,0.08)',
-                    color: 'white',
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                    textAlign: 'center',
-                    display: 'block'
-                  }}
-                >
-                  Log In to Existing Profile
-                </Link>
-              </div>
-            </GlassCard>
-          </div>
-        </div>
-      )}
+      {/* Premium Neomorphic Checkout Modal */}
+      <PaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        amount={checkoutAmount}
+        itemName={checkoutItemName}
+        itemType="builder_plan"
+        onSuccess={handleCheckoutSuccess}
+      />
     </div>
   );
 }

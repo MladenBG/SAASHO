@@ -35,13 +35,13 @@ export async function registerDomainAndIssueSSL(domainName: string): Promise<{
   sslStatus: string;
   expiry: Date;
 }> {
-  // Simulate reseller registrar registration + Let's Encrypt ACME verification
+  // Simulate reseller registrar registration + GoGetSSL verification
   return new Promise((resolve) => {
     setTimeout(() => {
       resolve({
         success: true,
         sslStatus: 'active',
-        expiry: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), // Let's Encrypt certificates expire in 90 days
+        expiry: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // GoGetSSL certificates expire in 365 days
       });
     }, 1000);
   });

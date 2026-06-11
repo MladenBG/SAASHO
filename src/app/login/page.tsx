@@ -4,13 +4,15 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import GlassCard from '@/components/GlassCard';
-import { Shield, Mail, Lock, ArrowRight, Sparkles, AlertCircle } from 'lucide-react';
+import { Shield, Mail, Lock, ArrowRight, Sparkles, AlertCircle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [backHover, setBackHover] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -56,9 +58,37 @@ export default function LoginPage() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '20px',
-        fontFamily: "'Outfit', sans-serif"
+        fontFamily: "'Outfit', sans-serif",
+        position: 'relative'
       }}
     >
+      {/* Absolute Back Button */}
+      <Link 
+        href="/"
+        onMouseEnter={() => setBackHover(true)}
+        onMouseLeave={() => setBackHover(false)}
+        style={{
+          position: 'absolute',
+          top: '30px',
+          left: '30px',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '8px',
+          color: backHover ? 'white' : 'var(--text-secondary)',
+          textDecoration: 'none',
+          fontSize: '14px',
+          fontWeight: 600,
+          padding: '8px 16px',
+          borderRadius: '20px',
+          background: backHover ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.02)',
+          border: '1px solid var(--border-glass)',
+          boxShadow: backHover ? 'var(--shadow-neon-sm)' : 'none',
+          transition: 'all 0.2s ease'
+        }}
+      >
+        <ArrowLeft size={16} /> Back to Home
+      </Link>
+
       <div style={{ width: '100%', maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '30px' }}>
         
         {/* Header Branding */}
@@ -81,7 +111,7 @@ export default function LoginPage() {
           </div>
           <div>
             <h1 style={{ fontSize: '28px', fontWeight: 800, color: 'white', margin: 0, letterSpacing: '-0.5px' }}>
-              Welcome to WebCraft
+              Welcome to Melting Host
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '4px' }}>
               Sign in to manage your reseller command console
@@ -128,6 +158,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="name@example.com"
+                  autoComplete="new-email"
                   style={{
                     width: '100%',
                     padding: '10px 16px 10px 40px',
@@ -153,14 +184,15 @@ export default function LoginPage() {
                   style={{ position: 'absolute', left: '12px', top: '13px', color: 'var(--text-muted)' }} 
                 />
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   required
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  autoComplete="new-password"
                   style={{
                     width: '100%',
-                    padding: '10px 16px 10px 40px',
+                    padding: '10px 40px 10px 40px',
                     background: '#07080f',
                     border: '1px solid var(--border-glass)',
                     color: 'white',
@@ -171,6 +203,25 @@ export default function LoginPage() {
                   }}
                   className="auth-input"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: '12px',
+                    top: '12px',
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--text-muted)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: 0
+                  }}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
               </div>
             </div>
 
@@ -201,33 +252,6 @@ export default function LoginPage() {
               {!isLoading && <ArrowRight size={16} />}
             </button>
           </form>
-          
-          {/* Quick login helpers */}
-          <div style={{ marginTop: '25px', borderTop: '1px solid var(--border-glass)', paddingTop: '20px' }}>
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '10px', textAlign: 'center' }}>
-              🔐 Reseller Demo Fast Logins:
-            </span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
-              <button
-                onClick={() => { setEmail('starter@example.com'); setPassword('starter123'); }}
-                style={{ padding: '6px', background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'var(--text-secondary)', fontSize: '11px', cursor: 'pointer' }}
-              >
-                starter@example.com
-              </button>
-              <button
-                onClick={() => { setEmail('agency@example.com'); setPassword('agency123'); }}
-                style={{ padding: '6px', background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'var(--text-secondary)', fontSize: '11px', cursor: 'pointer' }}
-              >
-                agency@example.com
-              </button>
-            </div>
-            <button
-              onClick={() => { setEmail('admin@webcraft.io'); setPassword('admin123'); }}
-              style={{ width: '100%', padding: '6px', background: 'rgba(239, 68, 68, 0.05)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '6px', color: '#ef4444', fontSize: '11px', cursor: 'pointer', marginTop: '8px', fontWeight: 600 }}
-            >
-              👑 admin@webcraft.io (System Admin)
-            </button>
-          </div>
         </GlassCard>
 
         {/* Register Redirect footer */}

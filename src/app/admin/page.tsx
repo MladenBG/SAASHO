@@ -3,6 +3,10 @@ import { query } from '@/lib/db';
 import GlassCard from '@/components/GlassCard';
 import Link from 'next/link';
 import AdminChatPanel from '@/components/AdminChatPanel';
+import FulfillmentQueue from '@/components/FulfillmentQueue';
+import ClientManager from '@/components/ClientManager';
+import AdminServerFleet from '@/components/AdminServerFleet';
+import LogoutButton from '@/components/LogoutButton';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { 
@@ -26,7 +30,7 @@ export const revalidate = 0;
 
 export default async function AdminPortal() {
   // 1. Secure Server-Side Authorization Checks
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('auth_session');
 
   if (!sessionCookie || !sessionCookie.value) {
@@ -85,14 +89,14 @@ export default async function AdminPortal() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
-                padding: '12px 24px',
-                borderRadius: '10px',
-                background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-                color: 'white',
+                padding: '8px 16px',
+                borderRadius: '20px',
+                background: 'rgba(255, 255, 255, 0.02)',
+                border: '1px solid var(--border-glass)',
+                color: 'var(--text-secondary)',
                 fontWeight: 600,
                 textDecoration: 'none',
-                boxShadow: 'var(--shadow-neon)',
-                transition: 'var(--transition)'
+                transition: 'all 0.2s ease'
               }}
             >
               <ArrowLeft size={16} /> Return to Dashboard
@@ -112,7 +116,44 @@ export default async function AdminPortal() {
   let chatThreads: any[] = [];
   let salesData: any[] = [];
 
+  let pendingServers: any[] = [];
+  let pendingDomains: any[] = [];
+  let pendingSsls: any[] = [];
+  let clientsData: any[] = [];
+
   try {
+    // Ensure status, country, and town columns exist (dynamic migration)
+    await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'active'`);
+    await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS country VARCHAR(100)`);
+    await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS town VARCHAR(100)`);
+    
+    // Backfill seed users if columns were just added
+    await query(`UPDATE users SET country = 'Germany', town = 'Berlin', first_name = 'Admin', last_name = 'User' WHERE email = 'admin@test.com' AND (country IS NULL OR first_name IS NULL)`);
+    await query(`UPDATE users SET country = 'Serbia', town = 'Novi Sad', first_name = 'Alpha', last_name = 'Client' WHERE email = 'client@test.com' AND (country IS NULL OR first_name IS NULL)`);
+
+    // Fetch all clients (excluding admin) with resource counts
+    const clientsRes = await query(`
+      SELECT 
+        u.id, 
+        u.email, 
+        u.company_name, 
+        u.first_name,
+        u.last_name,
+        u.country,
+        u.town,
+        u.role, 
+        u.plan, 
+        u.status, 
+        u.created_at,
+        (SELECT COUNT(*) FROM websites w WHERE w.user_id = u.id) as websites_count,
+        (SELECT COUNT(*) FROM servers s WHERE s.user_id = u.id) as servers_count,
+        (SELECT COUNT(*) FROM domain_purchases d WHERE d.user_id = u.id) as domains_count
+      FROM users u
+      WHERE u.role != 'admin'
+      ORDER BY u.id DESC
+    `);
+    clientsData = clientsRes.rows;
+
     // 1. Fetch websites
     const webRes = await query('SELECT * FROM websites ORDER BY id DESC LIMIT 5');
     recentWebsites = webRes.rows;
@@ -126,6 +167,8 @@ export default async function AdminPortal() {
     const srvRes = await query('SELECT * FROM servers ORDER BY id DESC');
     recentServers = srvRes.rows;
     serversCount = srvRes.rows.length;
+    // Filter pending servers
+    pendingServers = srvRes.rows.filter((s: any) => s.status === 'pending_manual');
 
     // 4. Fetch chat threads
     const chatRes = await query(
@@ -139,6 +182,41 @@ export default async function AdminPortal() {
     // 5. Fetch sales data
     const salesRes = await query('SELECT * FROM sales ORDER BY id ASC');
     salesData = salesRes.rows;
+
+    // Fetch pending domains
+    // Verify domain_purchases table exists and query pending
+    await query(`
+      CREATE TABLE IF NOT EXISTS domain_purchases (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER,
+        domain_name VARCHAR(255) NOT NULL,
+        cost DECIMAL(10, 2),
+        purchase_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        expires_at TIMESTAMP,
+        status VARCHAR(50) DEFAULT 'active'
+      )
+    `);
+    const pendDomRes = await query("SELECT * FROM domain_purchases WHERE status = 'pending_manual' ORDER BY id DESC");
+    pendingDomains = pendDomRes.rows;
+
+    // Fetch pending SSL certificates
+    await query(`
+      CREATE TABLE IF NOT EXISTS ssl_purchases (
+        id SERIAL PRIMARY KEY,
+        domain_name VARCHAR(255) NOT NULL,
+        order_id VARCHAR(100),
+        product_id INT,
+        csr_code TEXT,
+        private_key TEXT,
+        dcv_method VARCHAR(50),
+        status VARCHAR(50) DEFAULT 'pending',
+        certificate_crt TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    const pendSslRes = await query("SELECT * FROM ssl_purchases WHERE status = 'pending_manual' ORDER BY id DESC");
+    pendingSsls = pendSslRes.rows;
+
   } catch (error) {
     console.error('Error fetching admin data:', error);
   }
@@ -186,7 +264,7 @@ export default async function AdminPortal() {
           </div>
           <div>
             <h1 style={{ fontSize: '28px', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
-              WebCraft Admin Portal
+              Melting Host Admin Portal
             </h1>
             <span style={{ fontSize: '12px', color: '#ef4444', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
               <span style={{ width: '6px', height: '6px', background: '#ef4444', borderRadius: '50%', boxShadow: '0 0 8px #ef4444', display: 'inline-block' }}></span>
@@ -199,21 +277,21 @@ export default async function AdminPortal() {
           <Link
             href="/dashboard"
             style={{
-              padding: '12px 24px',
-              borderRadius: '10px',
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              color: '#94a3b8',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 16px',
+              borderRadius: '20px',
+              background: 'rgba(255, 255, 255, 0.02)',
+              border: '1px solid var(--border-glass)',
+              color: 'var(--text-secondary)',
               fontWeight: 600,
               textDecoration: 'none',
               fontSize: '14px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              transition: 'all 0.2s'
+              transition: 'all 0.2s ease'
             }}
           >
-            <ArrowLeft size={16} /> Reseller Dashboard
+            <ArrowLeft size={16} /> Client Dashboard
           </Link>
           <Link
             href="/"
@@ -233,6 +311,7 @@ export default async function AdminPortal() {
           >
             SaaS Homepage <ExternalLink size={14} />
           </Link>
+          <LogoutButton variant="admin" />
         </div>
       </div>
 
@@ -263,7 +342,7 @@ export default async function AdminPortal() {
           </div>
           <div style={{ fontSize: '36px', fontWeight: 800, color: 'white' }}>{domainsCount}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '12px', fontSize: '12px', color: '#10b981' }}>
-            <CheckCircle size={12} /> Auto Let's Encrypt SSL Active
+            <CheckCircle size={12} /> SecureTrust Partner APIs Active
           </div>
         </GlassCard>
 
@@ -274,7 +353,7 @@ export default async function AdminPortal() {
           </div>
           <div style={{ fontSize: '36px', fontWeight: 800, color: 'white' }}>{serversCount}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '12px', fontSize: '12px', color: '#94a3b8' }}>
-            <Cpu size={12} /> Vortex & Nebula Cloud Wrappers
+            <Cpu size={12} /> Nebula Cloud vCPU Node Simulator
           </div>
         </GlassCard>
 
@@ -346,80 +425,23 @@ export default async function AdminPortal() {
 
           {/* Infrastructure VPS Server Fleet */}
           <GlassCard style={{ padding: '30px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <Cpu size={18} style={{ color: '#ec4899' }} /> Virtual Server Hypervisor Nodes
-              </h3>
-              <Link href="/dashboard/hosting" style={{ color: '#ec4899', textDecoration: 'none', fontSize: '13px', fontWeight: 600 }}>Provisioning Console &rarr;</Link>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px' }}>
-              {recentServers.map((srv) => {
-                const isVortex = srv.provider === 'vortex';
-                return (
-                  <div
-                    key={srv.id}
-                    style={{
-                      padding: '20px',
-                      borderRadius: '12px',
-                      background: 'rgba(255,255,255,0.01)',
-                      border: '1px solid rgba(255,255,255,0.05)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '12px'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div 
-                          style={{
-                            width: '30px',
-                            height: '30px',
-                            borderRadius: '6px',
-                            background: isVortex ? 'rgba(6, 182, 212, 0.15)' : 'rgba(236, 72, 153, 0.15)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: isVortex ? '#06b6d4' : '#ec4899',
-                            fontWeight: 'bold',
-                            fontSize: '11px'
-                          }}
-                        >
-                          {isVortex ? 'VT' : 'NB'}
-                        </div>
-                        <div>
-                          <strong style={{ color: 'white', fontSize: '14px' }}>{srv.instance_id}</strong>
-                          <div style={{ fontSize: '11px', color: '#64748b' }}>IP: {srv.ip_address}</div>
-                        </div>
-                      </div>
-
-                      <span 
-                        style={{
-                          padding: '3px 8px',
-                          borderRadius: '4px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          background: srv.status === 'running' ? 'rgba(16, 185, 129, 0.1)' : srv.status === 'stopped' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
-                          color: srv.status === 'running' ? '#10b981' : srv.status === 'stopped' ? '#ef4444' : '#f59e0b'
-                        }}
-                      >
-                        {srv.status.toUpperCase()}
-                      </span>
-                    </div>
-
-                    <div style={{ fontSize: '12px', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.03)', paddingTop: '10px' }}>
-                      <span style={{ fontWeight: 600 }}>Specs: </span> {srv.vps_plan}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <AdminServerFleet initialServers={recentServers} />
           </GlassCard>
         </div>
 
         {/* Right Side: Support Chat Queue */}
         <AdminChatPanel />
       </div>
+
+      {/* Manual Fulfillment queue */}
+      <FulfillmentQueue 
+        initialServers={pendingServers}
+        initialDomains={pendingDomains}
+        initialSsls={pendingSsls}
+      />
+
+      {/* Client Account Management Panel */}
+      <ClientManager initialClients={clientsData} />
     </div>
   );
 }

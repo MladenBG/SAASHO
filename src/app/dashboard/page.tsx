@@ -3,10 +3,18 @@ import { query } from '@/lib/db';
 import GlassCard from '@/components/GlassCard';
 import { Wrench, Globe, Server, UserCheck, MessageCircle, TrendingUp, DollarSign } from 'lucide-react';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 export const revalidate = 0;
 
 export default async function DashboardOverview() {
+  // Secure server-side check
+  const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get('auth_session');
+  if (!sessionCookie || !sessionCookie.value) {
+    redirect('/login');
+  }
   let websitesCount = 0;
   let domainsCount = 0;
   let serversCount = 0;
@@ -59,7 +67,7 @@ export default async function DashboardOverview() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h1 style={{ fontSize: '32px', fontWeight: 800, color: 'white' }}>System Overview</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>Welcome to your centralized reseller command console.</p>
+          <p style={{ color: 'var(--text-secondary)' }}>Welcome to your centralized cloud command console.</p>
         </div>
         <div 
           style={{
@@ -114,7 +122,7 @@ export default async function DashboardOverview() {
             <DollarSign size={20} style={{ color: 'var(--primary)' }} />
           </div>
           <div style={{ fontSize: '32px', fontWeight: 800, color: 'white' }}>${totalRevenue.toFixed(2)}</div>
-          <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '10px' }}>Aggregated reseller earnings</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '10px' }}>Aggregated sales earnings</p>
         </GlassCard>
       </div>
 
@@ -283,7 +291,7 @@ export default async function DashboardOverview() {
           {/* Active Cloud Servers */}
           <GlassCard>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white' }}>Reseller Infrastructure</h3>
+              <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white' }}>Cloud Infrastructure</h3>
               <Link href="/dashboard/hosting" style={{ color: 'var(--secondary)', textDecoration: 'none', fontSize: '14px', fontWeight: 600 }}>Manage VPS</Link>
             </div>
 

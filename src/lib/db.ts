@@ -1,6 +1,9 @@
 import { Pool } from 'pg';
+import fs from 'fs';
+import path from 'path';
 
 let pool: Pool | null = null;
+let dbInitPromise: Promise<void> | null = null;
 
 const hasCredentials = !!process.env.PGHOST;
 
@@ -15,6 +18,29 @@ if (hasCredentials) {
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 2000,
   });
+
+  const initDb = async () => {
+    try {
+      const checkTable = await pool!.query(
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename = 'users'"
+      );
+      if (checkTable.rows.length === 0) {
+        console.log('PostgreSQL tables missing. Auto-initializing from schema.sql...');
+        const schemaPath = path.join(process.cwd(), 'schema.sql');
+        if (fs.existsSync(schemaPath)) {
+          const schemaSql = fs.readFileSync(schemaPath, 'utf8');
+          await pool!.query(schemaSql);
+          console.log('PostgreSQL database successfully initialized.');
+        } else {
+          console.error('schema.sql file not found at:', schemaPath);
+        }
+      }
+    } catch (err) {
+      console.error('Error auto-initializing PostgreSQL database:', err);
+    }
+  };
+
+  dbInitPromise = initDb();
 } else {
   console.warn(
     'PostgreSQL PGHOST environment variable is missing. Running in local mock mode.'
@@ -30,12 +56,15 @@ interface MockState {
   sales: any[];
 }
 
-// Preloaded mock data for offline simulation
-const mockDb: MockState = {
+// Prevent mockDb from being recreated during hot reloading in Next.js dev mode
+const globalForDb = globalThis as unknown as {
+  mockDb: MockState;
+};
+
+const defaultMockDb: MockState = {
   users: [
-    { id: 1, email: 'starter@example.com', password_hash: 'starter123', company_name: 'Alpha Agency', role: 'client', plan: 'starter' },
-    { id: 2, email: 'agency@example.com', password_hash: 'agency123', company_name: 'Ultra Web Craft LLC', role: 'client', plan: 'agency' },
-    { id: 3, email: 'admin@webcraft.io', password_hash: 'admin123', company_name: 'WebCraft HQ', role: 'admin', plan: 'agency' }
+    { id: 1, email: 'client@test.com', password_hash: '123456', company_name: 'Alpha Agency', role: 'client', plan: 'starter', first_name: 'Alpha', last_name: 'Client', status: 'active', country: 'Serbia', town: 'Novi Sad' },
+    { id: 2, email: 'admin@test.com', password_hash: '123456', company_name: 'Test HQ', role: 'admin', plan: 'agency', first_name: 'Admin', last_name: 'User', status: 'active', country: 'Germany', town: 'Berlin' }
   ],
   websites: [
     {
@@ -76,8 +105,17 @@ const mockDb: MockState = {
   ]
 };
 
+export const mockDb = globalForDb.mockDb || defaultMockDb;
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForDb.mockDb = mockDb;
+}
+
 export async function query(text: string, params?: any[]) {
   if (pool) {
+    if (dbInitPromise) {
+      await dbInitPromise;
+    }
     try {
       const res = await pool.query(text, params);
       return res;
@@ -179,10 +217,30 @@ export async function query(text: string, params?: any[]) {
         session_id: params?.[0] || 'visitor_session_1',
         sender: params?.[1] || 'client',
         message: params?.[2] || '',
+        attachment: params?.[3] || null,
         created_at: new Date()
       };
       mockDb.support_chats.push(newMsg);
       return { rows: [newMsg] };
+    }
+
+    if (lowerText.startsWith('insert into users')) {
+      const newUser = {
+        id: mockDb.users.length + 1,
+        email: params?.[0] || '',
+        password_hash: params?.[1] || '',
+        company_name: params?.[2] || '',
+        role: 'client',
+        plan: 'starter',
+        first_name: params?.[3] || '',
+        last_name: params?.[4] || '',
+        country: params?.[5] || '',
+        town: params?.[6] || '',
+        status: 'active',
+        created_at: new Date()
+      };
+      mockDb.users.push(newUser);
+      return { rows: [newUser] };
     }
 
     if (lowerText.startsWith('update servers')) {

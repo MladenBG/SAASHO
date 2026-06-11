@@ -1,18 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(req: NextRequest) {
   try {
     const sessionCookie = req.cookies.get('auth_session');
 
     if (!sessionCookie || !sessionCookie.value) {
-      return NextResponse.json({ success: false, authenticated: false, error: 'Not authenticated' }, { status: 401 });
+      return NextResponse.json({ success: false, authenticated: false, error: 'Not authenticated' }, { status: 200 });
     }
 
     const session = JSON.parse(sessionCookie.value);
     
-    // Query database to fetch fresh user data including company_name, plan, role
-    const res = await query('SELECT id, email, company_name, role FROM users WHERE id = $1', [session.id]);
+    // Query database to fetch fresh user data including company_name, plan, role, status
+    const res = await query('SELECT id, email, company_name, role, status FROM users WHERE id = $1', [session.id]);
     
     // Mock fallback: search in mock users if DB returns empty
     let user = res.rows[0];
@@ -23,7 +25,11 @@ export async function GET(req: NextRequest) {
     }
 
     if (!user) {
-      return NextResponse.json({ success: false, authenticated: false, error: 'User session expired or invalid' }, { status: 401 });
+      return NextResponse.json({ success: false, authenticated: false, error: 'User session expired or invalid' }, { status: 200 });
+    }
+
+    if (user.status === 'suspended') {
+      return NextResponse.json({ success: false, authenticated: false, error: 'suspended' }, { status: 200 });
     }
 
     return NextResponse.json({

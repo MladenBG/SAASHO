@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import LogoutButton from './LogoutButton';
 import { 
   LayoutDashboard, 
   Wrench, 
@@ -10,18 +11,25 @@ import {
   Globe, 
   Server, 
   MessageSquare,
-  ArrowLeft 
+  ArrowLeft,
+  ShieldAlert
 } from 'lucide-react';
+import MeltingLogo from './MeltingLogo';
 
-export default function Sidebar() {
+interface SidebarProps {
+  isAdmin?: boolean;
+}
+
+export default function Sidebar({ isAdmin = false }: SidebarProps) {
   const pathname = usePathname();
+  const [backHover, setBackHover] = useState(false);
 
   const menuItems = [
     { name: 'Overview', path: '/dashboard', icon: LayoutDashboard },
     { name: 'Website Builder', path: '/dashboard/builder', icon: Wrench },
     { name: 'Code Packages', path: '/dashboard/marketplace', icon: Package },
     { name: 'Domains & SSL', path: '/dashboard/domains', icon: Globe },
-    { name: 'Hosting Reseller', path: '/dashboard/hosting', icon: Server },
+    { name: 'Cloud Hosting', path: '/dashboard/hosting', icon: Server },
     { name: 'Support Inbox', path: '/dashboard/chat', icon: MessageSquare },
   ];
 
@@ -40,24 +48,18 @@ export default function Sidebar() {
       }}
       className="glass-panel"
     >
-      {/* Brand logo */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '40px' }}>
-        <div 
-          style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '6px',
-            background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontWeight: 'bold',
-            fontSize: '14px',
-            color: 'white',
-          }}
-        >
-          ⚡
-        </div>
+      {/* Brand area */}
+      <div 
+        style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          gap: '10px', 
+          padding: '10px 14px', 
+          marginBottom: '20px', 
+          borderBottom: '1px solid rgba(255, 255, 255, 0.05)' 
+        }}
+      >
+        <MeltingLogo size={32} />
         <span 
           style={{ 
             fontSize: '18px', 
@@ -66,12 +68,36 @@ export default function Sidebar() {
           }}
           className="text-gradient"
         >
-          WebCraft SaaS
+          Melting Host
         </span>
       </div>
 
       {/* Nav Menu items */}
       <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
+        {isAdmin && (
+          <Link
+            href="/admin"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              padding: '12px 16px',
+              borderRadius: 'var(--radius-md)',
+              color: 'white',
+              background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(245, 158, 11, 0.15))',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              textDecoration: 'none',
+              fontWeight: 700,
+              fontSize: '15px',
+              transition: 'var(--transition)',
+              marginBottom: '10px',
+              boxShadow: '0 0 15px rgba(239, 68, 68, 0.15)'
+            }}
+          >
+            <ShieldAlert size={18} style={{ color: '#ef4444' }} />
+            ADMIN PORTAL
+          </Link>
+        )}
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.path;
@@ -103,25 +129,30 @@ export default function Sidebar() {
       </nav>
 
       {/* Footer item: Back to website */}
-      <Link
-        href="/"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          padding: '12px 16px',
-          borderRadius: 'var(--radius-md)',
-          color: 'var(--text-secondary)',
-          textDecoration: 'none',
-          fontSize: '14px',
-          transition: 'var(--transition)',
-          marginTop: 'auto',
-          border: '1px solid transparent',
-        }}
-      >
-        <ArrowLeft size={16} />
-        Back to Site
-      </Link>
+      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+        <Link
+          href="/"
+          onMouseEnter={() => setBackHover(true)}
+          onMouseLeave={() => setBackHover(false)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            padding: '12px 16px',
+            borderRadius: 'var(--radius-md)',
+            color: backHover ? 'var(--primary)' : 'var(--text-secondary)',
+            textDecoration: 'none',
+            fontSize: '14px',
+            transition: 'all 0.2s ease',
+            background: backHover ? 'rgba(139, 92, 246, 0.05)' : 'transparent',
+            border: '1px solid transparent',
+          }}
+        >
+          <ArrowLeft size={16} />
+          Back to Site
+        </Link>
+        <LogoutButton variant="sidebar" />
+      </div>
     </aside>
   );
 }
