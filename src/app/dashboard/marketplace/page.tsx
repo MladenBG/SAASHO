@@ -30,6 +30,7 @@ export default function MarketplacePage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeTabMap, setActiveTabMap] = useState<Record<string, 'html-css-js' | 'react-tailwind'>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedAssetName, setSelectedAssetName] = useState<string>('');
 
   // Checkout Payment States
   const [showPaymentModal, setShowPaymentModal] = useState<boolean>(false);
@@ -69,7 +70,8 @@ export default function MarketplacePage() {
     setShowPaymentModal(true);
   };
 
-  const handleBuyAsset = (assetName: string) => {
+  const handleBuyAsset = (assetId: string, assetName: string) => {
+    setSelectedAssetName(assetId);
     setCheckoutAmount(9.99);
     setCheckoutItemName(`Single Component: ${assetName}`);
     setCheckoutItemType('builder_plan');
@@ -77,36 +79,30 @@ export default function MarketplacePage() {
   };
 
   const handleCheckoutSuccess = async () => {
-    setUserPlan('agency');
-    try {
-      await fetch('/api/auth/upgrade', { method: 'POST' });
-    } catch (err) {
-      console.error('Error upgrading plan on backend:', err);
+    if (checkoutAmount === 9.99 && selectedAssetName) {
+      localStorage.setItem(`purchased_${selectedAssetName}`, 'true');
+      alert('🎉 Success! Component unlocked.');
+      setShowPaymentModal(false);
     }
   };
 
   const handleCopyCode = (id: string, text: string) => {
-    if (userPlan === 'starter') {
-      const asset = assets.find(a => a.id === id);
-      const assetName = asset ? asset.name : 'Design Package';
-      const wantUpgrade = window.confirm(
-        `🔒 Code Copy Restricted!\n\n` +
-        `Your account is on the free Starter Plan.\n` +
-        `• Press OK to upgrade to the Reseller Agency Plan ($89.00) to copy all code packages.\n` +
-        `• Press Cancel to purchase only this single component codebase ($9.99).`
-      );
-      if (wantUpgrade) {
-        setCheckoutAmount(89.00);
-        setCheckoutItemName('Reseller Agency Plan Upgrade');
-        setCheckoutItemType('builder_plan');
-      } else {
-        setCheckoutAmount(9.99);
-        setCheckoutItemName(`Single Component: ${assetName}`);
-        setCheckoutItemType('builder_plan');
-      }
+    const asset = assets.find(a => a.id === id);
+    const assetName = asset ? asset.name : 'Design Package';
+
+    // Check if user has purchased this asset
+    const purchasedKey = `purchased_${id}`;
+    const hasPurchased = localStorage.getItem(purchasedKey) === 'true';
+
+    if (!hasPurchased) {
+      setSelectedAssetName(id);
+      setCheckoutAmount(9.99);
+      setCheckoutItemName(`Single Component: ${assetName}`);
+      setCheckoutItemType('builder_plan');
       setShowPaymentModal(true);
       return;
     }
+
     navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
@@ -155,59 +151,6 @@ export default function MarketplacePage() {
           <p style={{ color: 'var(--text-secondary)' }}>
             Premium copy-pasteable HTML, CSS, JS and React layout components designed to accelerate your client customizers.
           </p>
-        </div>
-
-        {/* Dynamic Demo Plan Switcher */}
-        <div 
-          style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '12px',
-            background: 'rgba(255,255,255,0.02)',
-            border: '1px solid var(--border-glass)',
-            padding: '8px 16px',
-            borderRadius: 'var(--radius-lg)'
-          }}
-        >
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>Demo Mode Reseller Plan:</span>
-          <div style={{ display: 'flex', gap: '4px', background: '#0b0c15', padding: '3px', borderRadius: 'var(--radius-md)' }}>
-            <button
-              onClick={() => setUserPlan('starter')}
-              style={{
-                padding: '6px 12px',
-                borderRadius: 'var(--radius-sm)',
-                background: userPlan === 'starter' ? '#1f2937' : 'transparent',
-                color: userPlan === 'starter' ? '#ef4444' : 'var(--text-secondary)',
-                border: 'none',
-                fontWeight: 700,
-                fontSize: '11px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <Lock size={10} /> Starter (Locked)
-            </button>
-            <button
-              onClick={() => setUserPlan('agency')}
-              style={{
-                padding: '6px 12px',
-                borderRadius: 'var(--radius-sm)',
-                background: userPlan === 'agency' ? 'var(--primary)' : 'transparent',
-                color: userPlan === 'agency' ? 'white' : 'var(--text-secondary)',
-                border: 'none',
-                fontWeight: 700,
-                fontSize: '11px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <Unlock size={10} /> Agency (Unlocked)
-            </button>
-          </div>
         </div>
       </div>
 
@@ -372,9 +315,9 @@ export default function MarketplacePage() {
                   <textarea
                     readOnly
                     value={
-                      userPlan === 'starter'
-                        ? codeToShow.split('\n').slice(0, 5).join('\n') + `\n\n... [🔒 SOURCE CODE LOCKED - UPGRADE TO AGENCY PLAN]`
-                        : codeToShow
+                      typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true'
+                        ? codeToShow
+                        : codeToShow.split('\n').slice(0, 5).join('\n') + `\n\n... [🔒 SOURCE CODE LOCKED - PURCHASE TO UNLOCK]`
                     }
                     style={{
                       width: '100%',
@@ -387,15 +330,15 @@ export default function MarketplacePage() {
                       padding: '16px',
                       resize: 'none',
                       outline: 'none',
-                      filter: userPlan === 'starter' ? 'blur(6px)' : 'none',
-                      userSelect: userPlan === 'starter' ? 'none' : 'auto',
-                      pointerEvents: userPlan === 'starter' ? 'none' : 'auto',
+                      filter: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'none' : 'blur(6px)',
+                      userSelect: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'auto' : 'none',
+                      pointerEvents: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'auto' : 'none',
                       lineHeight: 1.6
                     }}
                   />
 
                   {/* Locked Paywall Glass Layer */}
-                  {userPlan === 'starter' && (
+                  {(typeof window === 'undefined' || localStorage.getItem(`purchased_${asset.id}`) !== 'true') && (
                     <div
                       style={{
                         position: 'absolute',
@@ -403,7 +346,7 @@ export default function MarketplacePage() {
                         left: 0,
                         right: 0,
                         bottom: 0,
-                        background: 'rgba(7, 8, 13, 0.8)',
+                        background: 'rgba(7, 8, 13, 0.85)',
                         backdropFilter: 'blur(8px)',
                         display: 'flex',
                         flexDirection: 'column',
@@ -419,48 +362,28 @@ export default function MarketplacePage() {
                         🔒 Component Code Locked
                       </h4>
                       <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: 0, maxWidth: '280px', lineHeight: 1.4 }}>
-                        Free trial accounts are restricted from accessing copyable UI asset libraries.
+                        Purchase this single component codebase to copy and use it.
                       </p>
                       
-                      <div style={{ display: 'flex', gap: '8px', width: '100%', justifyContent: 'center', marginTop: '4px' }}>
-                        <button
-                          onClick={() => handleBuyAsset(asset.name)}
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'rgba(255,255,255,0.05)',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            color: 'white',
-                            fontWeight: 700,
-                            fontSize: '10px',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px'
-                          }}
-                        >
-                          <ShoppingCart size={10} /> Buy Asset $9.99
-                        </button>
-                        <button
-                          onClick={handleUpgradePlan}
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-                            border: 'none',
-                            color: 'white',
-                            fontWeight: 700,
-                            fontSize: '10px',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            boxShadow: 'var(--shadow-neon)'
-                          }}
-                        >
-                          <Zap size={10} /> Upgrade Reseller Plan
-                        </button>
-                      </div>
+                      <button
+                        onClick={() => handleBuyAsset(asset.id, asset.name)}
+                        style={{
+                          padding: '8px 16px',
+                          borderRadius: 'var(--radius-sm)',
+                          background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                          border: 'none',
+                          color: 'white',
+                          fontWeight: 700,
+                          fontSize: '11px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          boxShadow: 'var(--shadow-neon)'
+                        }}
+                      >
+                        <ShoppingCart size={12} /> Buy Component $9.99
+                      </button>
                     </div>
                   )}
                 </div>

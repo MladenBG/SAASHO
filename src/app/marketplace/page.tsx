@@ -34,31 +34,19 @@ export default function PublicMarketplacePage() {
     ? assets 
     : assets.filter(a => a.category === selectedCategory);
 
-  const handleActionClick = (assetName: string) => {
-    setSelectedAssetName(assetName);
-    const wantUpgrade = window.confirm(
-      `🔒 Component Codebase Locked!\n\n` +
-      `Choose your access option:\n` +
-      `• Press OK to upgrade to the Reseller Agency Plan ($89.00) to unlock all 90 components.\n` +
-      `• Press Cancel to purchase only this single component codebase ($9.99).`
-    );
-    if (wantUpgrade) {
-      setCheckoutAmount(89.00);
-      setCheckoutItemName('Reseller Agency Plan Upgrade');
-    } else {
-      setCheckoutAmount(9.99);
-      setCheckoutItemName(`Single Component: ${assetName}`);
-    }
+  const handleActionClick = (assetId: string, assetName: string) => {
+    setSelectedAssetName(assetId);
+    setCheckoutAmount(9.99);
+    setCheckoutItemName(`Single Component: ${assetName}`);
     setShowPaymentModal(true);
   };
 
   const handleCheckoutSuccess = () => {
-    if (checkoutAmount === 89.00) {
-      setIsUpgraded(true);
-      alert("Success! You have successfully upgraded to the Reseller Agency Plan. All component codebases are now fully unlocked!");
-    } else {
+    if (selectedAssetName) {
+      localStorage.setItem(`purchased_${selectedAssetName}`, 'true');
       setUnlockedAssets(prev => [...prev, selectedAssetName]);
-      alert(`Success! You have purchased: ${selectedAssetName}. The code for this component is now fully unlocked!`);
+      alert(`🎉 Success! Component unlocked.`);
+      setShowPaymentModal(false);
     }
   };
 
@@ -223,11 +211,11 @@ export default function PublicMarketplacePage() {
 
                     <button
                       onClick={() => {
-                        if (isUpgraded || unlockedAssets.includes(asset.name)) {
+                        if (typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true') {
                           navigator.clipboard.writeText(sampleCode);
                           alert("Code copied to clipboard successfully!");
                         } else {
-                          handleActionClick(asset.name);
+                          handleActionClick(asset.id, asset.name);
                         }
                       }}
                       style={{
@@ -248,14 +236,14 @@ export default function PublicMarketplacePage() {
                     </button>
                   </div>
 
-                  {/* Blurred Code Box with Paywall Lock for Guests */}
+                  {/* Code Box */}
                   <div style={{ height: '200px', position: 'relative', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-glass)' }}>
                     <textarea
                       readOnly
                       value={
-                        (isUpgraded || unlockedAssets.includes(asset.name))
+                        typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true'
                           ? sampleCode
-                          : sampleCode.split('\n').slice(0, 5).join('\n') + '\n\n... [🔒 PURCHASE OR UPGRADE TO UNLOCK PRODUCTION CODE]'
+                          : sampleCode.split('\n').slice(0, 5).join('\n') + '\n\n... [🔒 PURCHASE TO UNLOCK PRODUCTION CODE]'
                       }
                       style={{
                         width: '100%',
@@ -268,15 +256,15 @@ export default function PublicMarketplacePage() {
                         padding: '16px',
                         resize: 'none',
                         outline: 'none',
-                        filter: (isUpgraded || unlockedAssets.includes(asset.name)) ? 'none' : 'blur(5.5px)',
-                        userSelect: (isUpgraded || unlockedAssets.includes(asset.name)) ? 'auto' : 'none',
-                        pointerEvents: (isUpgraded || unlockedAssets.includes(asset.name)) ? 'auto' : 'none',
+                        filter: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'none' : 'blur(5.5px)',
+                        userSelect: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'auto' : 'none',
+                        pointerEvents: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'auto' : 'none',
                         lineHeight: 1.6
                       }}
                     />
 
                     {/* Locked Paywall Glass Layer */}
-                    {!(isUpgraded || unlockedAssets.includes(asset.name)) && (
+                    {(typeof window === 'undefined' || localStorage.getItem(`purchased_${asset.id}`) !== 'true') && (
                       <div
                         style={{
                           position: 'absolute',
@@ -300,10 +288,10 @@ export default function PublicMarketplacePage() {
                           🔒 Component Code Locked
                         </h4>
                         <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: 0, maxWidth: '280px', lineHeight: 1.4 }}>
-                          Purchase or Upgrade to Agency Premium to copy production-ready code.
+                          Purchase this single component codebase to copy and use it.
                         </p>
                         <button
-                          onClick={() => handleActionClick(asset.name)}
+                          onClick={() => handleActionClick(asset.id, asset.name)}
                           style={{
                             padding: '6px 14px',
                             borderRadius: 'var(--radius-sm)',
@@ -316,7 +304,7 @@ export default function PublicMarketplacePage() {
                             boxShadow: 'var(--shadow-neon)'
                           }}
                         >
-                          Unlock Code Package
+                          Unlock Code Package $9.99
                         </button>
                       </div>
                     )}

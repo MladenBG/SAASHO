@@ -147,7 +147,7 @@ export default async function AdminPortal() {
         u.created_at,
         (SELECT COUNT(*) FROM websites w WHERE w.user_id = u.id) as websites_count,
         (SELECT COUNT(*) FROM servers s WHERE s.user_id = u.id) as servers_count,
-        (SELECT COUNT(*) FROM domain_purchases d WHERE d.user_id = u.id) as domains_count
+        (SELECT COUNT(*) FROM ssl_purchases s WHERE s.user_id = u.id) as domains_count
       FROM users u
       WHERE u.role != 'admin'
       ORDER BY u.id DESC
@@ -159,8 +159,8 @@ export default async function AdminPortal() {
     recentWebsites = webRes.rows;
     websitesCount = webRes.rows.length;
 
-    // 2. Fetch domains
-    const domRes = await query('SELECT * FROM domains');
+    // 2. Fetch SSL certificates
+    const domRes = await query('SELECT * FROM ssl_purchases');
     domainsCount = domRes.rows.length;
 
     // 3. Fetch servers
@@ -337,8 +337,8 @@ export default async function AdminPortal() {
 
         <GlassCard glow glowColor="cyan" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-            <span style={{ color: '#94a3b8', fontSize: '14px', fontWeight: 600 }}>Registered Domains</span>
-            <Globe size={20} style={{ color: '#06b6d4' }} />
+            <span style={{ color: '#94a3b8', fontSize: '14px', fontWeight: 600 }}>SSL Certificates</span>
+            <Lock size={20} style={{ color: '#06b6d4' }} />
           </div>
           <div style={{ fontSize: '36px', fontWeight: 800, color: 'white' }}>{domainsCount}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '12px', fontSize: '12px', color: '#10b981' }}>

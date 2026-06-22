@@ -183,18 +183,53 @@ export default function LandingPage() {
           </GlassCard>
 
           <GlassCard glow glowColor="pink">
-            <div style={{ fontSize: '36px', marginBottom: '15px' }}>🖥️</div>
-            <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px' }}>Hosting</h3>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '15px', lineHeight: 1.6 }}>
-              Provision virtual servers (Shared or Dedicated) instantly, toggle power status, and monitor virtual machine resources using API-connected dashboard widgets.
-            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+              <div style={{ fontSize: '36px', marginBottom: '15px' }}>🖥️</div>
+              <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px' }}>Hosting</h3>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '15px', lineHeight: 1.6, marginBottom: '15px', flex: 1 }}>
+                Provision virtual servers (Shared or Dedicated) instantly, toggle power status, and monitor virtual machine resources using API-connected dashboard widgets.
+              </p>
+              <a 
+                href="/hosting" 
+                style={{ 
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  padding: '10px 20px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                  color: 'white',
+                  textDecoration: 'none',
+                  fontWeight: 800,
+                  fontSize: '13px',
+                  textTransform: 'uppercase',
+                  letterSpacing: '1px',
+                  boxShadow: '0 0 15px rgba(236, 72, 153, 0.5), 0 0 5px rgba(139, 92, 246, 0.5)',
+                  transition: 'all 0.3s ease',
+                  marginTop: 'auto',
+                  textAlign: 'center',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  e.currentTarget.style.boxShadow = '0 0 25px rgba(236, 72, 153, 0.8), 0 0 10px rgba(139, 92, 246, 0.8)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 0 15px rgba(236, 72, 153, 0.5), 0 0 5px rgba(139, 92, 246, 0.5)';
+                }}
+              >
+                CLICK HERE &rarr;
+              </a>
+            </div>
           </GlassCard>
 
           <GlassCard glow glowColor="cyan">
             <div style={{ fontSize: '36px', marginBottom: '15px' }}>🔒</div>
-            <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px' }}>Domain & Premium SSL Marketplace</h3>
+            <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px' }}>Premium SSL Marketplace</h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '15px', lineHeight: 1.6 }}>
-              Register `.com`, `.net`, `.org` domains and automatically secure them with commercial CertShield, SwiftCert, ApexSign, and SecureTrust trust seals.
+              Automatically secure your web platforms with commercial CertShield, SwiftCert, ApexSign, and SecureTrust trust seals.
             </p>
           </GlassCard>
         </div>
@@ -224,7 +259,7 @@ export default function LandingPage() {
       </section>
 
 
-      {/* SSL Certificates & Domain Section */}
+      {/* SSL Certificates Section */}
       <section id="ssl" style={{ padding: '80px 20px', maxWidth: '1200px', margin: '0 auto', borderTop: '1px solid var(--border-glass)' }}>
         <div style={{ textAlign: 'center', marginBottom: '60px' }}>
           <span 
@@ -244,9 +279,9 @@ export default function LandingPage() {
           >
             🔒 Premium SSL Reseller Store
           </span>
-          <h2 style={{ fontSize: '38px', fontWeight: 700, marginBottom: '16px' }}>Domain Registration & SSL Certificates</h2>
+          <h2 style={{ fontSize: '38px', fontWeight: 700, marginBottom: '16px' }}>SSL Certificates</h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '18px', maxWidth: '700px', margin: '0 auto' }}>
-            Secure your online brand identity. Purchase custom web domains and select from a complete catalog of commercial CertShield, SwiftCert, ApexSign, GlobalTrust, and ExpressSSL trust seals.
+            Secure your online brand identity. Select from a complete catalog of commercial CertShield, SwiftCert, ApexSign, GlobalTrust, and ExpressSSL trust seals.
           </p>
         </div>
 
@@ -336,7 +371,7 @@ export default function LandingPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
                 <div>
                   <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'white' }}>🛡️ Premium SSL Reseller Catalog (86 Products)</h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Filter by brand or search for specific domain, organization, or extended validation seals.</p>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Filter by brand or search for specific domain validation (DV), organization validation (OV), or extended validation (EV) seals.</p>
                 </div>
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', width: '100%', maxWidth: '600px' }}>
                   <input
@@ -459,7 +494,7 @@ export default function LandingPage() {
 
       {/* Footer */}
       <footer style={{ borderTop: '1px solid var(--border-glass)', padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>
-        <p>&copy; {new Date().getFullYear()} Melting Host Reseller Platform. Powered by Next.js & PostgreSQL.</p>
+        <p>&copy; {new Date().getFullYear()} Melting Host</p>
       </footer>
 
       {/* Checkout Payment Modal Overlay */}

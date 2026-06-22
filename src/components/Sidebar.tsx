@@ -11,7 +11,7 @@ import {
   MessageSquare,
   ArrowLeft,
   ShieldAlert,
-  Globe
+  Lock
 } from 'lucide-react';
 import MeltingLogo from './MeltingLogo';
 
@@ -26,7 +26,7 @@ export default function Sidebar({ isAdmin = false }: SidebarProps) {
   const menuItems = [
     { name: 'Overview', path: '/dashboard', icon: LayoutDashboard },
     { name: 'Website Builder', path: '/dashboard/builder', icon: Wrench },
-    { name: 'Domains & SSL', path: '/dashboard/domains', icon: Globe },
+    { name: 'SSL Certificates', path: '/dashboard/domains', icon: Lock },
     { name: 'Code Packages', path: '/dashboard/marketplace', icon: Package },
     { name: 'Support Inbox', path: '/dashboard/chat', icon: MessageSquare },
   ];

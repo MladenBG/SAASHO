@@ -166,7 +166,7 @@ export default function ClientManager({ initialClients }: ClientManagerProps) {
                       <span style={{ margin: '0 6px', color: 'rgba(255,255,255,0.1)' }}>|</span>
                       <span style={{ color: '#ec4899', fontWeight: 600 }}>{c.servers_count}</span> <span style={{ color: 'var(--text-muted)' }}>vps</span>
                       <span style={{ margin: '0 6px', color: 'rgba(255,255,255,0.1)' }}>|</span>
-                      <span style={{ color: '#06b6d4', fontWeight: 600 }}>{c.domains_count}</span> <span style={{ color: 'var(--text-muted)' }}>domains</span>
+                      <span style={{ color: '#06b6d4', fontWeight: 600 }}>{c.domains_count}</span> <span style={{ color: 'var(--text-muted)' }}>SSLs</span>
                     </td>
 
                     {/* Status Badge */}
