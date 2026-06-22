@@ -144,7 +144,7 @@ export default function FulfillmentQueue({
     }
   };
 
-  const totalPending = domains.length + ssls.length;
+  const totalPending = ssls.length;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '30px', marginTop: '30px' }}>
@@ -159,50 +159,6 @@ export default function FulfillmentQueue({
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '35px' }}>
-        <GlassCard glow={domains.length > 0} glowColor="cyan">
-          <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'white', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Globe size={18} style={{ color: 'var(--accent)' }} /> Domain Registrations ({domains.length})
-          </h3>
-
-          {domains.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '10px 0' }}>No pending domain registrations.</p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-              {domains.map(d => (
-                <div key={d.id} style={{ padding: '16px', borderRadius: '10px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-glass)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px' }}>
-                  <div>
-                    <strong style={{ color: 'white', fontSize: '14px' }}>Domain: {d.domain_name}</strong>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                      Client User ID: {d.user_id} | Paid: ${parseFloat(d.cost || '0').toFixed(2)}
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => handleFulfillDomain(d.id, d.domain_name)}
-                    disabled={loading[`domain-${d.id}`]}
-                    style={{
-                      padding: '8px 16px',
-                      background: 'rgba(6, 182, 212, 0.15)',
-                      border: '1px solid rgba(6, 182, 212, 0.3)',
-                      borderRadius: 'var(--radius-sm)',
-                      color: 'var(--accent)',
-                      fontWeight: 600,
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px'
-                    }}
-                  >
-                    {loading[`domain-${d.id}`] ? <RefreshCw size={14} className="animate-spin" /> : <Check size={14} />}
-                    Mark Registered (Active)
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </GlassCard>
-
         {/* 3. SSL Queue */}
         <GlassCard glow={ssls.length > 0} glowColor="pink">
           <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'white', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>

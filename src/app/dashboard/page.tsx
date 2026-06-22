@@ -1,7 +1,7 @@
 import React from 'react';
 import { query } from '@/lib/db';
 import GlassCard from '@/components/GlassCard';
-import { Wrench, Globe, Server, UserCheck, MessageCircle, TrendingUp, DollarSign } from 'lucide-react';
+import { Wrench, Package, ShieldCheck, UserCheck, MessageCircle, TrendingUp, DollarSign } from 'lucide-react';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -30,12 +30,9 @@ export default async function DashboardOverview() {
     recentWebsites = webRes.rows;
     websitesCount = webRes.rows.length;
 
-    const domRes = await query('SELECT * FROM domains');
-    domainsCount = domRes.rows.length;
-
-    const srvRes = await query('SELECT * FROM servers ORDER BY id DESC');
-    recentServers = srvRes.rows;
-    serversCount = srvRes.rows.length;
+    // Local integrations are always active
+    domainsCount = 1;
+    serversCount = 1;
 
     // 2. Fetch distinct chat threads
     const chatRes = await query(
@@ -100,20 +97,20 @@ export default async function DashboardOverview() {
 
         <GlassCard glow glowColor="cyan">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-            <span style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500 }}>Domains & SSL</span>
-            <Globe size={20} style={{ color: 'var(--accent)' }} />
+            <span style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500 }}>Code Packages</span>
+            <Package size={20} style={{ color: 'var(--accent)' }} />
           </div>
-          <div style={{ fontSize: '32px', fontWeight: 800, color: 'white' }}>{domainsCount}</div>
-          <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '10px' }}>Domains + Auto SSL active</p>
+          <div style={{ fontSize: '32px', fontWeight: 800, color: 'white' }}>6</div>
+          <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '10px' }}>Premium assets available</p>
         </GlassCard>
 
         <GlassCard glow glowColor="pink">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-            <span style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500 }}>Cloud Server Fleet</span>
-            <Server size={20} style={{ color: 'var(--secondary)' }} />
+            <span style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500 }}>Support Status</span>
+            <ShieldCheck size={20} style={{ color: '#22c55e' }} />
           </div>
-          <div style={{ fontSize: '32px', fontWeight: 800, color: 'white' }}>{serversCount}</div>
-          <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '10px' }}>Vortex & Nebula instances</p>
+          <div style={{ fontSize: '24px', fontWeight: 800, color: '#22c55e' }}>ACTIVE</div>
+          <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '10px' }}>24/7 client assistance</p>
         </GlassCard>
 
         <GlassCard glow glowColor="purple">
@@ -288,52 +285,7 @@ export default async function DashboardOverview() {
             </div>
           </GlassCard>
 
-          {/* Active Cloud Servers */}
-          <GlassCard>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white' }}>Cloud Infrastructure</h3>
-              <Link href="/dashboard/hosting" style={{ color: 'var(--secondary)', textDecoration: 'none', fontSize: '14px', fontWeight: 600 }}>Manage VPS</Link>
-            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {recentServers.length === 0 ? (
-                <p style={{ color: 'var(--text-muted)', fontSize: '14px', textAlign: 'center', padding: '20px' }}>No active servers provisioned.</p>
-              ) : (
-                recentServers.map((srv) => (
-                  <div 
-                    key={srv.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '16px',
-                      borderRadius: 'var(--radius-md)',
-                      background: 'rgba(255,255,255,0.02)',
-                      border: '1px solid var(--border-glass)',
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span 
-                          style={{
-                            width: '8px',
-                            height: '8px',
-                            borderRadius: '50%',
-                            background: srv.status === 'running' ? '#22c55e' : srv.status === 'stopped' ? '#ef4444' : '#eab308',
-                          }}
-                        />
-                        <strong style={{ color: 'white', fontSize: '14px' }}>{srv.instance_id}</strong>
-                      </div>
-                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                        IP: {srv.ip_address} | {srv.provider.toUpperCase()}
-                      </div>
-                    </div>
-                    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>{srv.vps_plan.split(' ')[0]}</span>
-                  </div>
-                ))
-              )}
-            </div>
-          </GlassCard>
         </div>
 
       </div>

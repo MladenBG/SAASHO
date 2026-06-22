@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import GlassCard from '@/components/GlassCard';
+import PaymentModal from '@/components/PaymentModal';
 import { searchDomain, registerDomainAndIssueSSL, DomainSearchInfo } from '@/lib/ssl';
 import { Globe, Search, ShieldCheck, Lock, RefreshCw } from 'lucide-react';
 
@@ -55,6 +56,13 @@ export default function DomainsAndSslPage() {
   const [isOrderingSsl, setIsOrderingSsl] = useState(false);
   const [sslOrderResult, setSslOrderResult] = useState<any>(null);
   const [sslSearchQuery, setSslSearchQuery] = useState('');
+
+  // Payment Modal States
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState(0);
+  const [paymentItemName, setPaymentItemName] = useState('');
+  const [paymentItemType, setPaymentItemType] = useState<'domain' | 'hosting' | 'builder_plan'>('domain');
+  const [onPaymentSuccess, setOnPaymentSuccess] = useState<(() => void) | null>(null);
 
   useEffect(() => {
     const checkAuthAndLoad = async () => {
@@ -114,7 +122,7 @@ export default function DomainsAndSslPage() {
     }, 800);
   };
 
-  const handleRegister = async (domainName: string) => {
+  const executeRegister = async (domainName: string) => {
     setIsRegistering(domainName);
     
     // Provision domain + GoGetSSL Domain SSL certificate
@@ -135,7 +143,7 @@ export default function DomainsAndSslPage() {
         const dbData = await dbRes.json();
         
         if (dbData.success) {
-          setActiveDomains([dbData.domain, ...activeDomains]);
+          setActiveDomains(prev => [dbData.domain, ...prev]);
           isManual = dbData.domain.status === 'pending_manual';
         } else {
           // Fallback to local state if database fails
@@ -147,7 +155,7 @@ export default function DomainsAndSslPage() {
             registration_date: new Date().toISOString(),
             status: 'pending_manual'
           } as any;
-          setActiveDomains([newDomain, ...activeDomains]);
+          setActiveDomains(prev => [newDomain, ...prev]);
         }
       } catch (dbErr) {
         console.error('Database register domain error:', dbErr);
@@ -160,11 +168,11 @@ export default function DomainsAndSslPage() {
           registration_date: new Date().toISOString(),
           status: 'pending_manual'
         } as any;
-        setActiveDomains([newDomain, ...activeDomains]);
+        setActiveDomains(prev => [newDomain, ...prev]);
       }
       
       // Remove registered domain from search results
-      setSearchResults(searchResults.filter(r => r.domain !== domainName));
+      setSearchResults(prev => prev.filter(r => r.domain !== domainName));
       if (isManual) {
         alert(`Success! Your request to register the domain "${domainName}" has been received. Your domain will be ready in a few hours.`);
       } else {
@@ -175,12 +183,18 @@ export default function DomainsAndSslPage() {
     setIsRegistering(null);
   };
 
-  const handleOrderSsl = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedSslDomain) {
-      alert('Please select a registered domain first.');
-      return;
-    }
+  const handleRegister = async (domainName: string) => {
+    const searchInfo = searchResults.find(r => r.domain === domainName);
+    const price = searchInfo ? searchInfo.price : 14.99;
+
+    setPaymentAmount(price);
+    setPaymentItemName(`Domain Registration: ${domainName}`);
+    setPaymentItemType('domain');
+    setOnPaymentSuccess(() => () => executeRegister(domainName));
+    setPaymentModalOpen(true);
+  };
+
+  const executeOrderSsl = async () => {
     setIsOrderingSsl(true);
     setSslOrderResult(null);
 
@@ -209,361 +223,205 @@ export default function DomainsAndSslPage() {
     }
   };
 
+  const handleOrderSsl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSslDomain) {
+      alert('Please select a registered domain first.');
+      return;
+    }
+    
+    const product = sslProducts.find(p => p.id === selectedSslProduct);
+    const price = product ? parseFloat(product.resellerPrice) : 14.99;
+
+    setPaymentAmount(price);
+    setPaymentItemName(`SSL Certificate: ${product ? product.name : 'SecureTrust Domain SSL'}`);
+    setPaymentItemType('domain');
+    setOnPaymentSuccess(() => () => executeOrderSsl());
+    setPaymentModalOpen(true);
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
       <div>
-        <h1 style={{ fontSize: '32px', fontWeight: 800, color: 'white' }}>Domains & SSL Manager</h1>
-        <p style={{ color: 'var(--text-secondary)' }}>Register custom domains for clients and purchase commercial SecureTrust trust certificates.</p>
+        <h1 style={{ fontSize: '32px', fontWeight: 800, color: 'white' }}>SSL Certificate Manager</h1>
+        <p style={{ color: 'var(--text-secondary)' }}>Purchase commercial SecureTrust trust certificates and issue them for your domains.</p>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px', alignItems: 'start' }}>
-        {/* Left Side: Domain Registration / Marketplace Search */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <GlassCard>
-            <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white', marginBottom: '16px' }}>Domain Marketplace Search</h3>
-            <form onSubmit={handleSearch} style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-              <div style={{ flex: 1, position: 'relative' }}>
-                <input
-                  type="text"
-                  placeholder="search-your-dream-domain..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px 12px 42px',
-                    background: '#11131f',
-                    border: '1px solid var(--border-glass)',
-                    color: 'white',
-                    borderRadius: 'var(--radius-md)',
-                    fontSize: '15px',
-                    outline: 'none',
-                    transition: 'var(--transition)'
-                  }}
-                />
-                <Search size={18} style={{ position: 'absolute', left: '15px', top: '15px', color: 'var(--text-muted)' }} />
-              </div>
-              <button
-                type="submit"
-                disabled={isSearching}
-                style={{
-                  padding: '0 24px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-                  border: 'none',
-                  color: 'white',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                {isSearching ? <RefreshCw size={16} className="animate-spin" /> : 'Search'}
-              </button>
-            </form>
-
-            {/* Results Grid */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {searchResults.map((res, i) => (
-                <div
-                  key={i}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '14px 18px',
-                    background: 'rgba(255,255,255,0.01)',
-                    border: '1px solid var(--border-glass)',
-                    borderRadius: 'var(--radius-md)'
-                  }}
-                >
-                  <div>
-                    <strong style={{ color: 'white', fontSize: '15px' }}>{res.domain}</strong>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                      <Lock size={12} style={{ color: 'var(--accent)' }} /> Add a reseller Premium SSL certificate
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                    <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent)' }}>${res.price.toFixed(2)}<span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 400 }}>/yr</span></span>
-                    {res.available ? (
-                      <button
-                        onClick={() => handleRegister(res.domain)}
-                        disabled={isRegistering !== null}
-                        style={{
-                          padding: '8px 16px',
-                          background: 'rgba(6, 182, 212, 0.1)',
-                          border: '1px solid rgba(6, 182, 212, 0.3)',
-                          borderRadius: 'var(--radius-sm)',
-                          color: 'var(--accent)',
-                          fontWeight: 600,
-                          fontSize: '13px',
-                          cursor: 'pointer',
-                          transition: 'var(--transition)'
-                        }}
-                      >
-                        {isRegistering === res.domain ? 'Provisioning...' : 'Register'}
-                      </button>
-                    ) : (
-                      <span style={{ fontSize: '13px', color: '#ef4444', fontWeight: 600 }}>Taken</span>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {searchResults.length === 0 && !isSearching && (
-                <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>
-                  Search for a domain name above to explore extensions (.com, .net, .org, .io) and check reseller pricing.
-                </div>
-              )}
-            </div>
-          </GlassCard>
-        </div>
-
-        {/* Right Side: Active registered domains */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <GlassCard>
-            <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white', marginBottom: '16px' }}>Registered Domains & SSL Credentials</h3>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {activeDomains.length === 0 ? (
-                <div style={{ padding: '30px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>
-                  No active custom domains found. Register a new domain name on the left to activate SecureTrust SSL.
-                </div>
-              ) : (
-                activeDomains.map(d => (
-                  <div
-                    key={d.id}
-                    style={{
-                      padding: '20px',
-                      background: 'rgba(255,255,255,0.02)',
-                      border: '1px solid var(--border-glass)',
-                      borderRadius: 'var(--radius-lg)'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Globe size={18} style={{ color: 'var(--primary)' }} />
-                        <strong style={{ color: 'white', fontSize: '16px' }}>{d.domain_name || d.name}</strong>
-                      </div>
-                      <span 
-                        style={{
-                          padding: '4px 10px',
-                          background: d.ssl_status === 'active' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(234, 179, 8, 0.1)',
-                          border: d.ssl_status === 'active' ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid rgba(234, 179, 8, 0.3)',
-                          borderRadius: '50px',
-                          color: d.ssl_status === 'active' ? '#22c55e' : '#eab308',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px'
-                        }}
-                      >
-                        <ShieldCheck size={14} /> 
-                        {d.ssl_status === 'active' ? 'SSL Active' : 
-                         d.ssl_status === 'pending_domain' ? 'Awaiting Domain Setup' :
-                         d.ssl_status === 'pending_manual' ? 'Awaiting SSL Setup' : 
-                         d.ssl_status === 'pending_api' ? 'SSL API Pending' : 'Awaiting Setup'}
-                      </span>
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '15px', borderTop: '1px solid rgba(255,255,255,0.04)', paddingTop: '12px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-                      <div>
-                        <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '11px', marginBottom: '2px' }}>Registered Date</span>
-                        {d.registration_date ? new Date(d.registration_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : d.registered}
-                      </div>
-                      <div>
-                        <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '11px', marginBottom: '2px' }}>Next Auto-SSL Renewal</span>
-                        {d.ssl_expiry ? new Date(d.ssl_expiry).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : d.expiry} (SecureTrust)
-                      </div>
-                    </div>
-
-                    {d.ssl_status === 'pending_domain' && (
-                      <div style={{ marginTop: '12px', padding: '10px 14px', background: 'rgba(234, 179, 8, 0.08)', border: '1px solid rgba(234, 179, 8, 0.2)', borderRadius: '6px', color: '#eab308', fontSize: '12px', textAlign: 'center', fontWeight: 600 }}>
-                        ⏳ Your domain will be ready in a few hours.
-                      </div>
-                    )}
-                    {d.ssl_status === 'pending_manual' && (
-                      <div style={{ marginTop: '12px', padding: '10px 14px', background: 'rgba(234, 179, 8, 0.08)', border: '1px solid rgba(234, 179, 8, 0.2)', borderRadius: '6px', color: '#eab308', fontSize: '12px', textAlign: 'center', fontWeight: 600 }}>
-                        ⏳ Your SSL certificate will be ready in a few hours.
-                      </div>
-                    )}
-                    {(d.ssl_status === 'pending_api' || d.ssl_status === 'pending') && (
-                      <div style={{ marginTop: '12px', padding: '10px 14px', background: 'rgba(234, 179, 8, 0.08)', border: '1px solid rgba(234, 179, 8, 0.2)', borderRadius: '6px', color: '#eab308', fontSize: '12px', textAlign: 'center', fontWeight: 600 }}>
-                        ⏳ Your SSL certificate is provisioning and will be ready shortly.
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </GlassCard>
-
-          {/* GoGetSSL Certificates Purchase Form */}
-          <GlassCard glow glowColor="pink">
-            <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span>🔒</span> Premium SSL Reseller Store
-            </h3>
-            
-            <form onSubmit={handleOrderSsl} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: 600 }}>
-                  Select Target Domain:
-                </label>
-                <select
-                  value={selectedSslDomain}
-                  onChange={(e) => setSelectedSslDomain(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '12px',
-                    background: '#11131f',
-                    border: '1px solid var(--border-glass)',
-                    color: 'white',
-                    borderRadius: 'var(--radius-md)',
-                    outline: 'none',
-                    fontSize: '14px'
-                  }}
-                  required
-                >
-                  <option value="" disabled>-- Choose domain --</option>
-                  {activeDomains.map((d, index) => {
-                    const name = d.domain_name || d.name;
-                    return (
-                      <option key={index} value={name}>{name}</option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: 600 }}>
-                  Choose Certificate Tier:
-                </label>
-                <select
-                  value={selectedSslProduct}
-                  onChange={(e) => setSelectedSslProduct(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '12px',
-                    background: '#11131f',
-                    border: '1px solid var(--border-glass)',
-                    color: 'white',
-                    borderRadius: 'var(--radius-md)',
-                    outline: 'none',
-                    fontSize: '14px'
-                  }}
-                  required
-                >
-                  {sslProducts.map((p, index) => (
-                    <option key={index} value={p.id}>
-                      {p.name} (${p.resellerPrice}/yr) {p.wildcard === 'yes' ? '[Wildcard]' : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: 600 }}>
-                    DCV Validation Method:
-                  </label>
-                  <select
-                    value={dcvMethod}
-                    onChange={(e) => setDcvMethod(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '12px',
-                      background: '#11131f',
-                      border: '1px solid var(--border-glass)',
-                      color: 'white',
-                      borderRadius: 'var(--radius-md)',
-                      outline: 'none',
-                      fontSize: '14px'
-                    }}
-                  >
-                    <option value="dns">DNS (CNAME Record)</option>
-                    <option value="http">HTTP File</option>
-                    <option value="https">HTTPS File</option>
-                    <option value="email">Email Verification</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: 600 }}>
-                    Approver Email (For Email DCV):
-                  </label>
-                  <input
-                    type="email"
-                    value={approverEmail}
-                    onChange={(e) => setApproverEmail(e.target.value)}
-                    disabled={dcvMethod !== 'email'}
-                    placeholder="admin@yourdomain.com"
-                    style={{
-                      width: '100%',
-                      padding: '12px',
-                      background: dcvMethod !== 'email' ? 'rgba(255,255,255,0.02)' : '#11131f',
-                      border: '1px solid var(--border-glass)',
-                      color: dcvMethod !== 'email' ? 'var(--text-muted)' : 'white',
-                      borderRadius: 'var(--radius-md)',
-                      outline: 'none',
-                      fontSize: '14px',
-                      cursor: dcvMethod !== 'email' ? 'not-allowed' : 'text'
-                    }}
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isOrderingSsl}
+        {/* Left Side: GoGetSSL Certificates Purchase Form */}
+        <GlassCard glow glowColor="pink">
+          <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span>🔒</span> Premium SSL Reseller Store
+          </h3>
+          
+          <form onSubmit={handleOrderSsl} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: 600 }}>
+                Enter Target Domain Name:
+              </label>
+              <input
+                type="text"
+                value={selectedSslDomain}
+                onChange={(e) => setSelectedSslDomain(e.target.value)}
+                placeholder="example.com"
                 style={{
                   width: '100%',
-                  padding: '14px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-                  border: 'none',
+                  padding: '12px',
+                  background: '#11131f',
+                  border: '1px solid var(--border-glass)',
                   color: 'white',
-                  fontWeight: 700,
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  marginTop: '10px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  transition: 'var(--transition)'
-                }}
-              >
-                {isOrderingSsl ? <RefreshCw size={16} className="animate-spin" /> : '🔒 Order & Issue Certificate'}
-              </button>
-            </form>
-
-            {sslOrderResult && (
-              <div 
-                style={{ 
-                  marginTop: '20px', 
-                  padding: '15px', 
-                  background: 'rgba(34, 197, 94, 0.1)', 
-                  border: '1px solid rgba(34, 197, 94, 0.3)', 
                   borderRadius: 'var(--radius-md)',
-                  fontSize: '13px',
-                  color: '#22c55e'
+                  outline: 'none',
+                  fontSize: '14px'
                 }}
+                required
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: 600 }}>
+                Choose Certificate Tier:
+              </label>
+              <select
+                value={selectedSslProduct}
+                onChange={(e) => setSelectedSslProduct(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  background: '#11131f',
+                  border: '1px solid var(--border-glass)',
+                  color: 'white',
+                  borderRadius: 'var(--radius-md)',
+                  outline: 'none',
+                  fontSize: '14px'
+                }}
+                required
               >
-                <div style={{ fontWeight: 700, marginBottom: '6px' }}>✓ SSL Order Created:</div>
-                <div style={{ color: 'white', fontFamily: 'monospace', marginBottom: '8px' }}>
-                  Order ID: {sslOrderResult.order_id || 'mock_order_10293'}<br/>
-                  Status: {sslOrderResult.status || 'pending'}
-                </div>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
-                  {sslOrderResult.status === 'pending_manual'
-                    ? 'Your manual SSL certificate issuance request has been received. Your SSL certificate will be ready in a few hours.'
-                    : 'If you selected DNS validation, please set the required validation records inside your domain DNS management panel. If HTTP validation was selected, place the validation file in your website root.'}
-                </p>
+                {sslProducts.map((p, index) => (
+                  <option key={index} value={p.id}>
+                    {p.name} (${p.resellerPrice}/yr) {p.wildcard === 'yes' ? '[Wildcard]' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: 600 }}>
+                  DCV Validation Method:
+                </label>
+                <select
+                  value={dcvMethod}
+                  onChange={(e) => setDcvMethod(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    background: '#11131f',
+                    border: '1px solid var(--border-glass)',
+                    color: 'white',
+                    borderRadius: 'var(--radius-md)',
+                    outline: 'none',
+                    fontSize: '14px'
+                  }}
+                >
+                  <option value="dns">DNS (CNAME Record)</option>
+                  <option value="http">HTTP File</option>
+                  <option value="https">HTTPS File</option>
+                  <option value="email">Email Verification</option>
+                </select>
               </div>
-            )}
-          </GlassCard>
-        </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: 600 }}>
+                  Approver Email (For Email DCV):
+                </label>
+                <input
+                  type="email"
+                  value={approverEmail}
+                  onChange={(e) => setApproverEmail(e.target.value)}
+                  disabled={dcvMethod !== 'email'}
+                  placeholder="admin@yourdomain.com"
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    background: dcvMethod !== 'email' ? 'rgba(255,255,255,0.02)' : '#11131f',
+                    border: '1px solid var(--border-glass)',
+                    color: dcvMethod !== 'email' ? 'var(--text-muted)' : 'white',
+                    borderRadius: 'var(--radius-md)',
+                    outline: 'none',
+                    fontSize: '14px',
+                    cursor: dcvMethod !== 'email' ? 'not-allowed' : 'text'
+                  }}
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isOrderingSsl}
+              style={{
+                width: '100%',
+                padding: '14px',
+                borderRadius: 'var(--radius-md)',
+                background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                border: 'none',
+                color: 'white',
+                fontWeight: 700,
+                fontSize: '14px',
+                cursor: 'pointer',
+                marginTop: '10px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                transition: 'var(--transition)'
+              }}
+            >
+              {isOrderingSsl ? <RefreshCw size={16} className="animate-spin" /> : '🔒 Order & Issue Certificate'}
+            </button>
+          </form>
+
+          {sslOrderResult && (
+            <div 
+              style={{ 
+                marginTop: '20px', 
+                padding: '15px', 
+                background: 'rgba(34, 197, 94, 0.1)', 
+                border: '1px solid rgba(34, 197, 94, 0.3)', 
+                borderRadius: 'var(--radius-md)',
+                fontSize: '13px',
+                color: '#22c55e'
+              }}
+            >
+              <div style={{ fontWeight: 700, marginBottom: '6px' }}>✓ SSL Order Created:</div>
+              <div style={{ color: 'white', fontFamily: 'monospace', marginBottom: '8px' }}>
+                Order ID: {sslOrderResult.order_id || 'mock_order_10293'}<br/>
+                Status: {sslOrderResult.status || 'pending'}
+              </div>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
+                {sslOrderResult.status === 'pending_manual'
+                  ? 'Your manual SSL certificate issuance request has been received. Your SSL certificate will be ready in a few hours.'
+                  : 'If you selected DNS validation, please set the required validation records inside your domain DNS management panel. If HTTP validation was selected, place the validation file in your website root.'}
+              </p>
+            </div>
+          )}
+        </GlassCard>
+
+        {/* Right Side: Trust & Security Info */}
+        <GlassCard style={{ padding: '30px' }}>
+          <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ShieldCheck size={18} style={{ color: '#10b981' }} /> Trust & Security Info
+          </h3>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '13px', lineHeight: 1.6, marginBottom: '15px' }}>
+            SecureTrust SSL certificates provide 256-bit encryption and are trusted by 99.9% of web browsers globally.
+          </p>
+          <ul style={{ color: 'var(--text-secondary)', fontSize: '13px', paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '10px', margin: 0 }}>
+            <li><strong>DV (Domain Validation)</strong>: Instantly issued, verifies domain ownership.</li>
+            <li><strong>OV (Organization Validation)</strong>: Validates company identity for medium business.</li>
+            <li><strong>EV (Extended Validation)</strong>: Green bar trust level, rigorous company check.</li>
+            <li><strong>Wildcard (*.domain)</strong>: Secures your root domain and all subdomains.</li>
+          </ul>
+        </GlassCard>
       </div>
 
       {/* Full-width GoGetSSL Certificate Catalog Section */}
@@ -681,6 +539,20 @@ export default function DomainsAndSslPage() {
           </div>
         </GlassCard>
       </div>
+
+      <PaymentModal
+        isOpen={paymentModalOpen}
+        onClose={() => setPaymentModalOpen(false)}
+        amount={paymentAmount}
+        itemName={paymentItemName}
+        itemType={paymentItemType}
+        onSuccess={() => {
+          setPaymentModalOpen(false);
+          if (onPaymentSuccess) {
+            onPaymentSuccess();
+          }
+        }}
+      />
     </div>
   );
 }

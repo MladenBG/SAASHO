@@ -77,9 +77,7 @@ export default function Navbar() {
           <a href="/#features" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Features</a>
           <a href="/#templates" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Templates</a>
           <Link href="/dashboard/builder" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Website Builder</Link>
-          <a href="/#hosting" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Hosting</a>
-          <Link href="/domains" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Domains</Link>
-          <a href="/#ssl" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>SSL Certificates</a>
+          <Link href="/hosting" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Hosting</Link>
           <a href="/#pricing" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Pricing</a>
           <Link href="/marketplace" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Code Packages</Link>
           <Link href="/contact" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Contact</Link>
@@ -153,9 +151,7 @@ export default function Navbar() {
           <a href="/#features" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Features</a>
           <a href="/#templates" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Templates</a>
           <Link href="/dashboard/builder" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Website Builder</Link>
-          <a href="/#hosting" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Hosting</a>
-          <Link href="/domains" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Domains</Link>
-          <a href="/#ssl" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>SSL Certificates</a>
+          <Link href="/hosting" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Hosting</Link>
           <a href="/#pricing" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Pricing</a>
           <Link href="/marketplace" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Code Packages</Link>
           <Link href="/contact" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Contact</Link>

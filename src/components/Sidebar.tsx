@@ -8,11 +8,10 @@ import {
   LayoutDashboard, 
   Wrench, 
   Package,
-  Globe, 
-  Server, 
   MessageSquare,
   ArrowLeft,
-  ShieldAlert
+  ShieldAlert,
+  Globe
 } from 'lucide-react';
 import MeltingLogo from './MeltingLogo';
 
@@ -27,9 +26,8 @@ export default function Sidebar({ isAdmin = false }: SidebarProps) {
   const menuItems = [
     { name: 'Overview', path: '/dashboard', icon: LayoutDashboard },
     { name: 'Website Builder', path: '/dashboard/builder', icon: Wrench },
-    { name: 'Code Packages', path: '/dashboard/marketplace', icon: Package },
     { name: 'Domains & SSL', path: '/dashboard/domains', icon: Globe },
-    { name: 'Cloud Hosting', path: '/dashboard/hosting', icon: Server },
+    { name: 'Code Packages', path: '/dashboard/marketplace', icon: Package },
     { name: 'Support Inbox', path: '/dashboard/chat', icon: MessageSquare },
   ];
 

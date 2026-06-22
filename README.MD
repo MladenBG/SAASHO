@@ -31,3 +31,14 @@ lozinka: 123456
 2. Administratorski nalozi (Admin Panel):
 Email: admin@test.com
 Lozinka: 123456
+
+
+Database Name (PGDATABASE): saas_site_builder
+Kompletni podaci za povezivanje sa bazom iz 
+.env
+ fajla su:
+
+Host: localhost
+Port: 5432
+User (PGUSER): postgres
+Password (PGPASSWORD): postgres

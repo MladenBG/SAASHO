@@ -55,7 +55,7 @@ export default function AdminServerFleet({ initialServers }: AdminServerFleetPro
         <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: '10px', margin: 0 }}>
           <Cpu size={18} style={{ color: '#ec4899' }} /> Virtual Server Hypervisor Nodes ({servers.length})
         </h3>
-        <Link href="/dashboard/hosting" style={{ color: '#ec4899', textDecoration: 'none', fontSize: '13px', fontWeight: 600 }}>Provisioning Console &rarr;</Link>
+        <Link href="/hosting" style={{ color: '#ec4899', textDecoration: 'none', fontSize: '13px', fontWeight: 600 }}>Provisioning Console &rarr;</Link>
       </div>
 
       {servers.length === 0 ? (

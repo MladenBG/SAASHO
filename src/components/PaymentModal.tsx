@@ -30,7 +30,7 @@ export default function PaymentModal({
   itemType,
   onSuccess
 }: PaymentModalProps) {
-  const [selectedTab, setSelectedTab] = useState<'paypal' | 'credit-card' | 'nowpayments'>('paypal');
+  const [selectedTab, setSelectedTab] = useState<'credit-card' | 'nowpayments'>('credit-card');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   
@@ -45,6 +45,13 @@ export default function PaymentModal({
   const [cryptoAddress, setCryptoAddress] = useState('');
   const [cryptoCopied, setCryptoCopied] = useState(false);
   const [txHash, setTxHash] = useState('');
+
+  // Reset tab to correct default based on item type when modal opens or itemType changes
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedTab(itemType === 'domain' ? 'nowpayments' : 'credit-card');
+    }
+  }, [itemType, isOpen]);
 
   // Auto-generate a beautiful mock wallet address on crypto change
   useEffect(() => {
@@ -219,82 +226,50 @@ export default function PaymentModal({
               </div>
 
               {/* Gateway Tabs */}
-              <div 
-                style={{ 
-                  display: 'flex', 
-                  gap: '4px', 
-                  background: '#0b0c15', 
-                  padding: '3px', 
-                  borderRadius: '10px', 
-                  border: '1px solid var(--border-glass)',
-                  marginBottom: '20px'
-                }}
-              >
-                {[
-                  { id: 'paypal', label: 'PayPal' },
-                  { id: 'credit-card', label: 'Credit Card' },
-                  { id: 'nowpayments', label: 'Crypto (NOW)' }
-                ].map(t => (
-                  <button
-                    key={t.id}
-                    onClick={() => setSelectedTab(t.id as any)}
-                    style={{
-                      flex: 1,
-                      padding: '8px',
-                      borderRadius: '8px',
-                      background: selectedTab === t.id ? '#1e2030' : 'transparent',
-                      color: selectedTab === t.id ? 'white' : 'var(--text-secondary)',
-                      border: 'none',
-                      fontWeight: 600,
-                      fontSize: '12px',
-                      cursor: 'pointer',
-                      transition: '0.2s ease-out'
-                    }}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+              {itemType !== 'domain' && (
+                <div 
+                  style={{ 
+                    display: 'flex', 
+                    gap: '4px', 
+                    background: '#0b0c15', 
+                    padding: '3px', 
+                    borderRadius: '10px', 
+                    border: '1px solid var(--border-glass)',
+                    marginBottom: '20px'
+                  }}
+                >
+                  {[
+                    { id: 'credit-card', label: 'Payoneer Checkout' },
+                    { id: 'nowpayments', label: 'Crypto (NOW)' }
+                  ].map(t => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSelectedTab(t.id as any)}
+                      style={{
+                        flex: 1,
+                        padding: '8px',
+                        borderRadius: '8px',
+                        background: selectedTab === t.id ? '#1e2030' : 'transparent',
+                        color: selectedTab === t.id ? 'white' : 'var(--text-secondary)',
+                        border: 'none',
+                        fontWeight: 600,
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                        transition: '0.2s ease-out'
+                      }}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {/* Tab Contents */}
               <form onSubmit={handlePaymentSubmit}>
                 
-                {/* 1. PAYPAL TAB */}
-                {selectedTab === 'paypal' && (
-                  <div style={{ textAlign: 'center', padding: '15px 0' }}>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '13px', lineHeight: 1.5, marginBottom: '20px' }}>
-                      Sign in and securely checkout using your PayPal balance, linked bank accounts, or instant cash cards.
-                    </p>
-                    
-                    {/* Official Looking PayPal Button */}
-                    <button
-                      type="submit"
-                      style={{
-                        width: '100%',
-                        padding: '14px',
-                        borderRadius: '10px',
-                        background: '#ffc439',
-                        color: '#002c8a',
-                        fontWeight: 900,
-                        fontStyle: 'italic',
-                        fontSize: '18px',
-                        border: 'none',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '6px',
-                        boxShadow: '0 4px 15px rgba(255, 196, 57, 0.2)'
-                      }}
-                    >
-                      <span style={{ fontSize: '18px' }}>PayPal</span>
-                      <span style={{ fontWeight: 400, fontSize: '14px', fontStyle: 'normal' }}>Checkout</span>
-                    </button>
-                  </div>
-                )}
-
                 {/* 2. CREDIT CARD TAB */}
-                {selectedTab === 'credit-card' && (
+                {selectedTab === 'credit-card' && itemType !== 'domain' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -365,7 +340,7 @@ export default function PaymentModal({
                         marginTop: '10px'
                       }}
                     >
-                      Complete Card Payment
+                      Pay with Payoneer Checkout
                     </button>
                   </div>
                 )}
