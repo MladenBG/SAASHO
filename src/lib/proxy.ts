@@ -1,14 +1,16 @@
 import { cookies } from 'next/headers';
 
 // Define the supported locales
-export type Locale = 'en' | 'sr';
+export type Locale = 'en' | 'fr' | 'es' | 'pt';
 
 export const DEFAULT_LOCALE: Locale = 'en';
 
 // Define localized dictionaries mapping
 const dictionaries = {
   en: () => import('@/messages/en.json').then((module) => module.default),
-  sr: () => import('@/messages/sr.json').then((module) => module.default)
+  fr: () => import('@/messages/fr.json').then((module) => module.default),
+  es: () => import('@/messages/es.json').then((module) => module.default),
+  pt: () => import('@/messages/pt.json').then((module) => module.default)
 };
 
 /**
@@ -24,7 +26,7 @@ export const localeProxy = {
     try {
       const cookieStore = await cookies();
       const localeCookie = cookieStore.get('NEXT_LOCALE');
-      if (localeCookie?.value === 'sr' || localeCookie?.value === 'en') {
+      if (localeCookie?.value && ['en', 'fr', 'es', 'pt'].includes(localeCookie.value)) {
         return localeCookie.value as Locale;
       }
     } catch (e) {

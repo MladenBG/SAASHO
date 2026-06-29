@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 import Navbar from '@/components/Navbar';
 import GlassCard from '@/components/GlassCard';
 import { Mail, Phone, MapPin, Send, MessageSquare, CheckCircle, RefreshCw } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export default function ContactPage() {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -15,7 +17,7 @@ export default function ContactPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.email || !formData.message) {
       alert('Please fill out all required fields.');
@@ -23,21 +25,37 @@ export default function ContactPage() {
     }
     
     setIsSubmitting(true);
-    // Simulate API request send delay
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSubmitted(true);
-      setFormData({
-        name: '',
-        email: '',
-        subject: 'General Inquiry',
-        message: ''
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
       });
-    }, 1200);
+      const data = await res.json();
+      if (data.success) {
+        setIsSubmitted(true);
+        setFormData({
+          name: '',
+          email: '',
+          subject: 'General Inquiry',
+          message: ''
+        });
+      } else {
+        alert(data.error || 'Failed to send message. Please try again.');
+      }
+    } catch (err) {
+      console.error('Contact submit error:', err);
+      alert('Failed to send message. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div style={{ minHeight: '100vh', paddingTop: '110px', position: 'relative', display: 'flex', flexDirection: 'column' }}>
+      <title>{`${t('seo.title')} - ${t('navbar.contact')}`}</title>
+      <meta name="description" content={t('seo.description')} />
+      <meta name="keywords" content={t('seo.keywords')} />
       <Navbar />
 
       {/* Glow circles backgrounds */}
@@ -101,52 +119,13 @@ export default function ContactPage() {
                 <MessageSquare style={{ color: 'var(--accent)' }} size={20} /> Support Channels
               </h3>
               
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
-                <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--accent)' }}>
-                    <Mail size={18} />
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'white', margin: '0 0 4px 0' }}>Email Support</h4>
-                    <a href="mailto:support@meltinghost.com" style={{ color: 'var(--text-secondary)', fontSize: '13px', textDecoration: 'none', transition: 'var(--transition)' }}>
-                      support@meltinghost.com
-                    </a>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: 'rgba(139, 92, 246, 0.1)', border: '1px solid rgba(139, 92, 246, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--primary)' }}>
-                    <Phone size={18} />
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'white', margin: '0 0 4px 0' }}>Call Sales & Inquiries</h4>
-                    <a href="tel:+38111234567" style={{ color: 'var(--text-secondary)', fontSize: '13px', textDecoration: 'none' }}>
-                      +381 (11) 234-567
-                    </a>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-start' }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: 'rgba(236, 72, 153, 0.1)', border: '1px solid rgba(236, 72, 153, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--secondary)' }}>
-                    <MapPin size={18} />
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'white', margin: '0 0 4px 0' }}>Headquarters</h4>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '13px', margin: 0, lineHeight: 1.4 }}>
-                      Knez Mihailova 10,<br/>
-                      11000 Belgrade, Serbia
-                    </p>
-                  </div>
-                </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6, margin: 0 }}>
+                  Feel free to reach out to us using our contact form or our floating live chat widget. We are available 24/7 to assist you.
+                </p>
               </div>
             </GlassCard>
 
-            <GlassCard style={{ padding: '20px', background: 'rgba(255, 255, 255, 0.01)' }}>
-              <h4 style={{ color: 'white', fontSize: '15px', fontWeight: 600, marginBottom: '8px' }}>⚡ Instant Ticket System</h4>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '13px', lineHeight: 1.5, margin: 0 }}>
-                If you are a registered reseller, please open a support ticket directly inside your user dashboard for prioritised API assistance.
-              </p>
-            </GlassCard>
           </div>
 
           {/* Right Column: Contact form */}
@@ -240,10 +219,6 @@ export default function ContactPage() {
                       }}
                     >
                       <option value="General Inquiry">General Inquiry</option>
-                      <option value="Billing & Pricing">Billing & Pricing</option>
-                      <option value="Hosting API Support">Hosting API Support</option>
-                      <option value="SSL Whitelabeling">SSL Whitelabeling</option>
-                      <option value="Partnership & Reselling">Partnership & Reselling</option>
                     </select>
                   </div>
 
@@ -302,7 +277,7 @@ export default function ContactPage() {
 
       {/* Footer */}
       <footer style={{ borderTop: '1px solid var(--border-glass)', padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px', marginTop: 'auto' }}>
-        <p>&copy; {new Date().getFullYear()} Melting Host Reseller Platform. Powered by Next.js & PostgreSQL.</p>
+        <p>&copy; {new Date().getFullYear()} Melting Host </p>
       </footer>
     </div>
   );

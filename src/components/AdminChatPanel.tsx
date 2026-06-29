@@ -73,6 +73,56 @@ export default function AdminChatPanel() {
     }
   };
 
+  const handleDeleteThreadOnly = async () => {
+    if (!activeSession) return;
+    if (!confirm('Are you sure you want to permanently clear the chat history for this thread?')) return;
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: activeSession, delete_user: false })
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert('✓ Chat history deleted successfully.');
+        setActiveSession(null);
+        fetchThreads();
+      } else {
+        alert('Error: ' + data.error);
+      }
+    } catch (e: any) {
+      alert('Error: ' + e.message);
+    }
+  };
+
+  const handleDeleteUserAndThread = async () => {
+    if (!activeSession) return;
+    if (!confirm('⚠️ WARNING: Are you sure you want to delete the registered user associated with this email address, as well as the chat history?')) return;
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: activeSession, delete_user: true })
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (data.userDeleted) {
+          alert('✓ User account and chat history deleted successfully.');
+        } else {
+          alert('✓ Chat history deleted. ' + data.message);
+        }
+        setActiveSession(null);
+        fetchThreads();
+      } else {
+        alert('Error: ' + data.error);
+      }
+    } catch (e: any) {
+      alert('Error: ' + e.message);
+    }
+  };
+
   const fetchThreads = async (silent = false) => {
     if (!silent) setLoadingThreads(true);
     try {
@@ -261,6 +311,50 @@ export default function AdminChatPanel() {
           </div>
         </div>
 
+        {activeSession && (
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              onClick={handleDeleteThreadOnly}
+              style={{
+                background: 'rgba(239, 68, 68, 0.1)',
+                border: '1px solid rgba(239, 68, 68, 0.2)',
+                borderRadius: '8px',
+                color: '#ef4444',
+                padding: '6px 12px',
+                cursor: 'pointer',
+                fontSize: '11px',
+                fontWeight: 600,
+                transition: 'background 0.2s'
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
+              title="Delete chat thread history"
+            >
+              Clear History
+            </button>
+
+            <button
+              onClick={handleDeleteUserAndThread}
+              style={{
+                background: 'rgba(239, 68, 68, 0.18)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                borderRadius: '8px',
+                color: '#f87171',
+                padding: '6px 12px',
+                cursor: 'pointer',
+                fontSize: '11px',
+                fontWeight: 700,
+                transition: 'background 0.2s'
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.28)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.18)'}
+              title="Delete registered user account"
+            >
+              Delete User
+            </button>
+          </div>
+        )}
+
         {!activeSession && (
           <button
             onClick={() => fetchThreads()}
@@ -293,8 +387,10 @@ export default function AdminChatPanel() {
               ref={messageListRef}
               style={{ 
                 flex: 1, 
-                overflowY: 'auto', 
-                paddingRight: '6px',
+                height: '420px',
+                maxHeight: '420px',
+                overflowY: 'scroll', 
+                paddingRight: '8px',
                 display: 'flex', 
                 flexDirection: 'column', 
                 gap: '12px',

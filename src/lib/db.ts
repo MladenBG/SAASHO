@@ -21,6 +21,15 @@ if (hasCredentials) {
 
   const initDb = async () => {
     try {
+      // Ensure columns exist on the users table (in case database schema is pre-existing and outdated)
+      await pool!.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name VARCHAR(100)");
+      await pool!.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name VARCHAR(100)");
+      await pool!.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS country VARCHAR(100)");
+      await pool!.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS town VARCHAR(100)");
+      
+      // Ensure user_id column exists on sales table to track customer purchases
+      await pool!.query("ALTER TABLE sales ADD COLUMN IF NOT EXISTS user_id INTEGER");
+
       const checkTable = await pool!.query(
         "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename = 'users'"
       );
@@ -54,6 +63,7 @@ interface MockState {
   servers: any[];
   support_chats: any[];
   sales: any[];
+  contact_inquiries: any[];
 }
 
 // Prevent mockDb from being recreated during hot reloading in Next.js dev mode
@@ -66,6 +76,7 @@ const defaultMockDb: MockState = {
     { id: 1, email: 'client@test.com', password_hash: '123456', company_name: 'Alpha Agency', role: 'client', plan: 'starter', first_name: 'Alpha', last_name: 'Client', status: 'active', country: 'Serbia', town: 'Novi Sad' },
     { id: 2, email: 'admin@test.com', password_hash: '123456', company_name: 'Test HQ', role: 'admin', plan: 'agency', first_name: 'Admin', last_name: 'User', status: 'active', country: 'Germany', town: 'Berlin' }
   ],
+  contact_inquiries: [],
   websites: [
     {
       id: 1,

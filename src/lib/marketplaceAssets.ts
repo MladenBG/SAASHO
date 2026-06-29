@@ -10,6 +10,570 @@ export interface UIAsset {
   reactCode: string;
 }
 
+function getFiber3DJSCode(i: number, stylePresetName: string): string {
+  const mode = (i - 1) % 30;
+  
+  let setupMesh = '';
+  let animateMesh = '';
+  
+  if (mode === 0) {
+    setupMesh = `const count = 300;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  for (let j = 0; j < count * 3; j++) positions[j] = (Math.random() - 0.5) * 5;
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: 0x00ffcc, size: 0.05 });
+  const mesh = new THREE.Points(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.y = time * 0.1;
+    mesh.rotation.x = Math.sin(time * 0.05) * 0.2;`;
+  } else if (mode === 1) {
+    setupMesh = `const geometry = new THREE.SphereGeometry(1.2, 16, 16);
+  const material = new THREE.MeshStandardMaterial({ color: 0x3b82f6, wireframe: true });
+  const mesh = new THREE.Mesh(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.x = time * 0.2;
+    mesh.rotation.y = time * 0.3;`;
+  } else if (mode === 2) {
+    setupMesh = `const geometry = new THREE.PlaneGeometry(3.5, 2, 24, 24);
+  const material = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, wireframe: true, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.rotation.x = -Math.PI / 3;
+  scene.add(mesh);`;
+    animateMesh = `const pos = mesh.geometry.attributes.position;
+    for (let j = 0; j < pos.count; j++) {
+      const u = pos.getX(j);
+      const v = pos.getY(j);
+      const z = Math.sin(u * 2 + time * 2) * 0.2 + Math.cos(v * 2 + time * 1.5) * 0.15;
+      pos.setZ(j, z);
+    }
+    pos.needsUpdate = true;`;
+  } else if (mode === 3) {
+    setupMesh = `const group = new THREE.Group();
+  const geometry = new THREE.BoxGeometry(0.4, 0.4, 0.4);
+  const material = new THREE.MeshStandardMaterial({ color: 0xec4899, wireframe: true });
+  for (let x = -1; x <= 1; x += 1) {
+    for (let y = -1; y <= 1; y += 1) {
+      const box = new THREE.Mesh(geometry, material);
+      box.position.set(x * 0.6, y * 0.6, 0);
+      group.add(box);
+    }
+  }
+  scene.add(group);`;
+    animateMesh = `group.rotation.x = time * 0.3;
+    group.rotation.y = time * 0.2;
+    group.children.forEach((child, idx) => {
+      child.scale.setScalar(1 + Math.sin(time * 2 + idx) * 0.15);
+    });`;
+  } else if (mode === 4) {
+    setupMesh = `const count = 400;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  for (let j = 0; j < count; j++) {
+    const angle = (j / count) * Math.PI * 8;
+    const dist = (j / count) * 2;
+    positions[j * 3] = Math.cos(angle) * dist + (Math.random() - 0.5) * 0.3;
+    positions[j * 3 + 1] = Math.sin(angle) * dist * 0.6 + (Math.random() - 0.5) * 0.3;
+    positions[j * 3 + 2] = (Math.random() - 0.5) * 0.4;
+    colors[j * 3] = 0.9;
+    colors[j * 3 + 1] = 0.3 + (j / count) * 0.5;
+    colors[j * 3 + 2] = 0.7;
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const material = new THREE.PointsMaterial({ size: 0.05, vertexColors: true });
+  const mesh = new THREE.Points(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.z = time * 0.08;
+    mesh.rotation.x = Math.sin(time * 0.04) * 0.1;`;
+  } else if (mode === 5) {
+    setupMesh = `const group = new THREE.Group();
+  const spheres = [];
+  const geom = new THREE.SphereGeometry(0.2, 8, 8);
+  const colors = [0xff3b30, 0x34c759, 0x007aff];
+  for (let j = 0; j < 3; j++) {
+    const sphere = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ color: colors[j], wireframe: true }));
+    sphere.position.set((j - 1) * 0.8, 0, 0);
+    group.add(sphere);
+    spheres.push({
+      mesh: sphere,
+      vel: new THREE.Vector3((Math.random() - 0.5) * 0.04, (Math.random() - 0.5) * 0.04, 0)
+    });
+  }
+  scene.add(group);`;
+    animateMesh = `spheres.forEach(s => {
+      s.mesh.position.add(s.vel);
+      if (Math.abs(s.mesh.position.x) > 1.5) s.vel.x *= -1;
+      if (Math.abs(s.mesh.position.y) > 0.8) s.vel.y *= -1;
+      s.mesh.rotation.x += 0.02;
+      s.mesh.rotation.y += 0.01;
+    });`;
+  } else if (mode === 6) {
+    setupMesh = `const geometry = new THREE.TorusKnotGeometry(0.7, 0.22, 64, 8, 3, 5);
+  const material = new THREE.MeshStandardMaterial({ color: 0xa855f7, wireframe: true });
+  const mesh = new THREE.Mesh(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.x = time * 0.15;
+    mesh.rotation.y = time * 0.2;`;
+  } else if (mode === 7) {
+    setupMesh = `const count = 250;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const speeds = [];
+  for (let j = 0; j < count; j++) {
+    positions[j * 3] = (Math.random() - 0.5) * 4;
+    positions[j * 3 + 1] = (Math.random() - 0.5) * 3;
+    positions[j * 3 + 2] = (Math.random() - 0.5) * 1;
+    speeds.push(0.01 + Math.random() * 0.02);
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: 0x39ff14, size: 0.04 });
+  const mesh = new THREE.Points(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `const pos = mesh.geometry.attributes.position;
+    for (let j = 0; j < count; j++) {
+      let y = pos.getY(j);
+      y -= speeds[j];
+      if (y < -1.5) y = 1.5;
+      pos.setY(j, y);
+    }
+    pos.needsUpdate = true;`;
+  } else if (mode === 8) {
+    setupMesh = `const geometry = new THREE.PlaneGeometry(4, 3, 20, 20);
+  const material = new THREE.MeshStandardMaterial({ color: 0x06b6d4, wireframe: true, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.rotation.x = -Math.PI / 2.5;
+  mesh.position.y = -0.3;
+  scene.add(mesh);`;
+    animateMesh = `const pos = mesh.geometry.attributes.position;
+    for (let j = 0; j < pos.count; j++) {
+      const u = pos.getX(j);
+      const v = pos.getY(j);
+      const z = Math.sin(u * 1.5 + time) * 0.25 + Math.cos(v * 1.5 + time * 0.8) * 0.2;
+      pos.setZ(j, z);
+    }
+    pos.needsUpdate = true;
+    material.color.setHSL((time * 0.05) % 1.0, 0.8, 0.5);`;
+  } else if (mode === 9) {
+    setupMesh = `const geometry = new THREE.BoxGeometry(1.3, 1.3, 1.3);
+  const material = new THREE.MeshStandardMaterial({ color: 0xff007f, wireframe: true });
+  const mesh = new THREE.Mesh(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.x = time * 0.25;
+    mesh.rotation.y = time * 0.35;`;
+  } else if (mode === 10) {
+    setupMesh = `const group = new THREE.Group();
+  const geometry = new THREE.ConeGeometry(0.8, 1.2, 4);
+  const material = new THREE.MeshStandardMaterial({ color: 0x00ffcc, wireframe: true });
+  const py1 = new THREE.Mesh(geometry, material);
+  py1.position.y = 0.6;
+  const py2 = new THREE.Mesh(geometry, material);
+  py2.position.y = -0.6;
+  py2.rotation.z = Math.PI;
+  group.add(py1, py2);
+  scene.add(group);`;
+    animateMesh = `group.rotation.y = time * 0.4;
+    group.rotation.x = Math.sin(time) * 0.25;`;
+  } else if (mode === 11) {
+    setupMesh = `const count = 300;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  for (let j = 0; j < count; j++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 1.0 + Math.random() * 1.5;
+    positions[j * 3] = Math.cos(angle) * dist;
+    positions[j * 3 + 1] = Math.sin(angle) * dist;
+    positions[j * 3 + 2] = (Math.random() - 0.5) * 0.5;
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: 0x06b6d4, size: 0.04 });
+  const mesh = new THREE.Points(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `const pos = mesh.geometry.attributes.position;
+    const center = new THREE.Vector3(Math.cos(time) * 0.4, Math.sin(time) * 0.4, 0);
+    for (let j = 0; j < count; j++) {
+      let px = pos.getX(j);
+      let py = pos.getY(j);
+      const dx = center.x - px;
+      const dy = center.y - py;
+      px += dx * 0.01;
+      py += dy * 0.01;
+      pos.setX(j, px);
+      pos.setY(j, py);
+    }
+    pos.needsUpdate = true;
+    mesh.rotation.z = time * 0.15;`;
+  } else if (mode === 12) {
+    setupMesh = `const group = new THREE.Group();
+  const count = 30;
+  const geom = new THREE.SphereGeometry(0.08, 8, 8);
+  const mat1 = new THREE.MeshBasicMaterial({ color: 0x8b5cf6 });
+  const mat2 = new THREE.MeshBasicMaterial({ color: 0xec4899 });
+  for (let j = 0; j < count; j++) {
+    const angle = (j / count) * Math.PI * 4;
+    const z = -1.2 + (j / count) * 2.4;
+    const node1 = new THREE.Mesh(geom, mat1);
+    node1.position.set(Math.cos(angle) * 0.6, Math.sin(angle) * 0.6, z);
+    const node2 = new THREE.Mesh(geom, mat2);
+    node2.position.set(Math.cos(angle + Math.PI) * 0.6, Math.sin(angle + Math.PI) * 0.6, z);
+    group.add(node1, node2);
+  }
+  scene.add(group);`;
+    animateMesh = `group.rotation.y = time * 0.3;
+    group.rotation.x = time * 0.1;`;
+  } else if (mode === 13) {
+    setupMesh = `const group = new THREE.Group();
+  const material = new THREE.LineBasicMaterial({ color: 0x6366f1 });
+  for (let x = -1.5; x <= 1.5; x += 0.5) {
+    const points = [];
+    for (let y = -1; y <= 1; y += 0.1) points.push(new THREE.Vector3(x, y, 0));
+    const geom = new THREE.BufferGeometry().setFromPoints(points);
+    const line = new THREE.Line(geom, material);
+    group.add(line);
+  }
+  scene.add(group);`;
+    animateMesh = `group.children.forEach((child, idx) => {
+      const pos = child.geometry.attributes.position;
+      for (let j = 0; j < pos.count; j++) {
+        pos.setZ(j, Math.sin(pos.getY(j) * 3 + time * 2 + idx) * 0.25);
+      }
+      pos.needsUpdate = true;
+    });
+    group.rotation.y = time * 0.25;`;
+  } else if (mode === 14) {
+    setupMesh = `const count = 350;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  for (let j = 0; j < count; j++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = 0.5 + Math.random() * 2.5;
+    positions[j * 3] = Math.cos(angle) * r;
+    positions[j * 3 + 1] = Math.sin(angle) * r;
+    positions[j * 3 + 2] = -5 + Math.random() * 5;
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: 0xffffff, size: 0.035 });
+  const mesh = new THREE.Points(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `const pos = mesh.geometry.attributes.position;
+    for (let j = 0; j < count; j++) {
+      let z = pos.getZ(j);
+      z += 0.04;
+      if (z > 1) z = -5;
+      pos.setZ(j, z);
+    }
+    pos.needsUpdate = true;
+    mesh.rotation.z = time * 0.05;`;
+  } else if (mode === 15) {
+    setupMesh = `const geometry = new THREE.SphereGeometry(1.2, 8, 8);
+  const material = new THREE.MeshStandardMaterial({ color: 0x38bdf8, wireframe: true });
+  const mesh = new THREE.Mesh(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.y = time * 0.2;
+    mesh.rotation.z = time * 0.1;`;
+  } else if (mode === 16) {
+    setupMesh = `const group = new THREE.Group();
+  const count = 40;
+  const geom = new THREE.BoxGeometry(0.08, 0.08, 0.08);
+  const mat1 = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+  const mat2 = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+  for (let j = 0; j < count; j++) {
+    const t = (j / count) * Math.PI * 2;
+    const x = -1.5 + (j / count) * 3;
+    const box1 = new THREE.Mesh(geom, mat1);
+    box1.position.set(x, Math.sin(t * 2) * 0.6, Math.cos(t * 2) * 0.6);
+    const box2 = new THREE.Mesh(geom, mat2);
+    box2.position.set(x, -Math.sin(t * 2) * 0.6, -Math.cos(t * 2) * 0.6);
+    group.add(box1, box2);
+  }
+  scene.add(group);`;
+    animateMesh = `group.rotation.x = time * 0.4;
+    group.rotation.y = time * 0.1;`;
+  } else if (mode === 17) {
+    setupMesh = `const count = 200;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const speeds = [];
+  for (let j = 0; j < count; j++) {
+    positions[j * 3] = -2 + Math.random() * 4;
+    positions[j * 3 + 1] = -1.5 + Math.random() * 3;
+    positions[j * 3 + 2] = (Math.random() - 0.5) * 0.2;
+    speeds.push(0.015 + Math.random() * 0.02);
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: 0x22c55e, size: 0.03 });
+  const mesh = new THREE.Points(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `const pos = mesh.geometry.attributes.position;
+    for (let j = 0; j < count; j++) {
+      let y = pos.getY(j);
+      y -= speeds[j];
+      if (y < -1.5) y = 1.5;
+      pos.setY(j, y);
+    }
+    pos.needsUpdate = true;`;
+  } else if (mode === 18) {
+    setupMesh = `const geometry = new THREE.ConeGeometry(0.6, 1.4, 8);
+  const group = new THREE.Group();
+  const material = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, wireframe: true });
+  const cone1 = new THREE.Mesh(geometry, material);
+  cone1.position.y = 0.35;
+  const cone2 = new THREE.Mesh(geometry, material);
+  cone2.position.y = -0.35;
+  cone2.rotation.z = Math.PI;
+  group.add(cone1, cone2);
+  scene.add(group);`;
+    animateMesh = `group.rotation.x = time * 0.2;
+    group.rotation.y = time * 0.35;
+    group.rotation.z = time * 0.15;`;
+  } else if (mode === 19) {
+    setupMesh = `const points = [];
+  const count = 120;
+  for (let j = 0; j < count; j++) {
+    const t = (j / count) * Math.PI * 2;
+    const x = Math.cos(t) * 0.8 + Math.cos(t * 6) * 0.3;
+    const y = Math.sin(t) * 0.8 + Math.sin(t * 6) * 0.3;
+    points.push(new THREE.Vector3(x, y, 0));
+  }
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const material = new THREE.LineBasicMaterial({ color: 0xc084fc });
+  const mesh = new THREE.LineLoop(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.z = time * 0.3;
+    mesh.scale.setScalar(1 + Math.sin(time * 3.0) * 0.08);`;
+  } else if (mode === 20) {
+    setupMesh = `const geometry = new THREE.ConeGeometry(1.0, 1.2, 3);
+  const material = new THREE.MeshStandardMaterial({ color: 0xfb7185, wireframe: true });
+  const mesh = new THREE.Mesh(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.x = time * 0.35;
+    mesh.rotation.y = time * 0.2;`;
+  } else if (mode === 21) {
+    setupMesh = `const group = new THREE.Group();
+  const geometry = new THREE.BoxGeometry(1.0, 1.0, 1.0);
+  const material = new THREE.MeshStandardMaterial({ color: 0x818cf8, wireframe: true });
+  for (let j = 0; j < 3; j++) {
+    const box = new THREE.Mesh(geometry, material);
+    box.scale.setScalar(0.4 + j * 0.4);
+    group.add(box);
+  }
+  scene.add(group);`;
+    animateMesh = `group.rotation.y = time * 0.25;
+    group.rotation.x = time * 0.15;
+    group.children.forEach((child, idx) => {
+      child.scale.setScalar((0.4 + idx * 0.4) * (1 + Math.sin(time * 2 + idx) * 0.12));
+    });`;
+  } else if (mode === 22) {
+    setupMesh = `const count = 60;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  for (let j = 0; j < count / 2; j++) {
+    const t = (j / (count / 2)) * Math.PI * 4;
+    const z = -1.2 + (j / (count / 2)) * 2.4;
+    positions[j * 6] = Math.cos(t) * 0.55;
+    positions[j * 6 + 1] = Math.sin(t) * 0.55;
+    positions[j * 6 + 2] = z;
+    positions[j * 6 + 3] = Math.cos(t + Math.PI) * 0.55;
+    positions[j * 6 + 4] = Math.sin(t + Math.PI) * 0.55;
+    positions[j * 6 + 5] = z;
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: 0x34d399, size: 0.05 });
+  const mesh = new THREE.Points(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.y = time * 0.35;
+    mesh.rotation.x = Math.sin(time * 0.1) * 0.25;`;
+  } else if (mode === 23) {
+    setupMesh = `const group = new THREE.Group();
+  const count = 5;
+  const material = new THREE.LineBasicMaterial({ color: 0xec4899 });
+  for (let i = 0; i < count; i++) {
+    const points = [];
+    for (let x = -1; x <= 1; x += 0.05) points.push(new THREE.Vector3(x, 0, 0));
+    const geom = new THREE.BufferGeometry().setFromPoints(points);
+    const line = new THREE.Line(geom, material);
+    line.position.y = -0.4 + i * 0.2;
+    group.add(line);
+  }
+  scene.add(group);`;
+    animateMesh = `group.children.forEach((line, idx) => {
+      const pos = line.geometry.attributes.position;
+      for (let j = 0; j < pos.count; j++) {
+        pos.setY(j, Math.sin(pos.getX(j) * 4 + time * 3 + idx) * (0.1 + (idx * 0.04)));
+      }
+      pos.needsUpdate = true;
+    });`;
+  } else if (mode === 24) {
+    setupMesh = `const count = 100;
+  const points = [];
+  let x = 0.1, y = 0, z = 0;
+  const dt = 0.01;
+  for (let j = 0; j < count; j++) {
+    const dx = 10 * (y - x) * dt;
+    const dy = (x * (28 - z) - y) * dt;
+    const dz = (x * y - (8/3) * z) * dt;
+    x += dx; y += dy; z += dz;
+    points.push(new THREE.Vector3(x * 0.07, y * 0.07, (z - 15) * 0.07));
+  }
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const material = new THREE.LineBasicMaterial({ color: 0xf59e0b });
+  const mesh = new THREE.Line(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.y = time * 0.4;
+    mesh.rotation.z = time * 0.1;`;
+  } else if (mode === 25) {
+    setupMesh = `const group = new THREE.Group();
+  const geometry = new THREE.RingGeometry(0.1, 0.15, 16);
+  const material = new THREE.MeshBasicMaterial({ color: 0x06b6d4, wireframe: true, side: THREE.DoubleSide });
+  for (let j = 0; j < 3; j++) {
+    const ring = new THREE.Mesh(geometry, material);
+    group.add(ring);
+  }
+  scene.add(group);`;
+    animateMesh = `group.children.forEach((child, idx) => {
+      const scale = ((time * 0.8 + idx * 0.5) % 1.5) + 0.1;
+      child.scale.setScalar(scale);
+    });
+    group.rotation.z = time * 0.1;`;
+  } else if (mode === 26) {
+    setupMesh = `const group = new THREE.Group();
+  const counts = [100, 150, 200];
+  const radii = [0.6, 1.0, 1.4];
+  const colors = [0xa78bfa, 0x8b5cf6, 0x6d28d9];
+  for (let i = 0; i < 3; i++) {
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(counts[i] * 3);
+    for (let j = 0; j < counts[i]; j++) {
+      const u = Math.random();
+      const v = Math.random();
+      const theta = u * 2.0 * Math.PI;
+      const phi = Math.acos(2.0 * v - 1.0);
+      const r = radii[i];
+      positions[j * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[j * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      positions[j * 3 + 2] = r * Math.cos(phi);
+    }
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const material = new THREE.PointsMaterial({ color: colors[i], size: 0.03 });
+    const points = new THREE.Points(geometry, material);
+    group.add(points);
+  }
+  scene.add(group);`;
+    animateMesh = `group.children[0].rotation.y = time * 0.2;
+    group.children[1].rotation.x = -time * 0.15;
+    group.children[2].rotation.z = time * 0.1;`;
+  } else if (mode === 27) {
+    setupMesh = `const group = new THREE.Group();
+  const grid = new THREE.GridHelper(3, 10, 0x10b981, 0x047857);
+  grid.rotation.x = Math.PI / 3;
+  group.add(grid);
+  const geomLine = new THREE.BoxGeometry(3.0, 0.05, 0.05);
+  const matLine = new THREE.MeshBasicMaterial({ color: 0x00ffcc });
+  const scanBar = new THREE.Mesh(geomLine, matLine);
+  group.add(scanBar);
+  scene.add(group);`;
+    animateMesh = `scanBar.position.y = Math.sin(time * 2) * 1.0;
+    group.rotation.y = Math.sin(time * 0.2) * 0.15;`;
+  } else if (mode === 28) {
+    setupMesh = `const count = 300;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  for (let j = 0; j < count; j++) {
+    const angle = (j / count) * Math.PI * 2 * 5;
+    const dist = 0.4 + (j / count) * 1.8;
+    positions[j * 3] = Math.cos(angle) * dist;
+    positions[j * 3 + 1] = Math.sin(angle) * dist * 0.6;
+    positions[j * 3 + 2] = (Math.random() - 0.5) * 0.15;
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.04 });
+  const mesh = new THREE.Points(geometry, material);
+  scene.add(mesh);`;
+    animateMesh = `mesh.rotation.z = time * 0.15;`;
+  } else {
+    setupMesh = `const geometry = new THREE.SphereGeometry(1.0, 16, 16);
+  const material = new THREE.MeshStandardMaterial({ color: 0xec4899, wireframe: true });
+  const mesh = new THREE.Mesh(geometry, material);
+  scene.add(mesh);
+  const pos = geometry.attributes.position;
+  const origPositions = pos.clone();`;
+    animateMesh = `const pos = mesh.geometry.attributes.position;
+    for (let j = 0; j < pos.count; j++) {
+      const ox = origPositions.getX(j);
+      const oy = origPositions.getY(j);
+      const oz = origPositions.getZ(j);
+      const factor = 1.0 + Math.sin(ox * 3 + time * 3) * 0.15 + Math.cos(oy * 3 + time * 2) * 0.1;
+      pos.setX(j, ox * factor);
+      pos.setY(j, oy * factor);
+      pos.setZ(j, oz * factor);
+    }
+    pos.needsUpdate = true;
+    mesh.rotation.y = time * 0.2;`;
+  }
+  
+  return `// Three.js Core Animation Loop for ${stylePresetName} Preset #${i}
+const canvas = document.getElementById('three-canvas-${i}');
+if (canvas) {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+  scene.add(ambientLight);
+  const pointLight = new THREE.PointLight(0xffffff, 0.8);
+  pointLight.position.set(10, 10, 10);
+  scene.add(pointLight);
+
+  camera.position.z = 3.5;
+
+  // Setup Mesh and Geometry
+  ${setupMesh}
+
+  // Resize listener
+  window.addEventListener('resize', () => {
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+  });
+
+  // Animation Loop
+  let time = 0;
+  const tick = () => {
+    time += 0.02;
+    ${animateMesh}
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+  };
+  tick();
+}`;
+}
+
+function wrapHTMLInDocument(html: string, title: string): string {
+  const needsThree = title.includes('R3F 3D');
+  const threeScript = needsThree 
+    ? '\n  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>'
+    : '';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${title} - Live Preview</title>
+  <script src="https://cdn.tailwindcss.com"></script>${threeScript}
+</head>
+<body class="m-0 pt-3 px-5 pb-8 bg-[#07080d] overflow-x-hidden font-sans relative">
+
+${html}
+
+  <script src="script.js"></script>
+</body>
+</html>`;
+}
+
 export function getMarketplaceAssets(): UIAsset[] {
   const assets: UIAsset[] = [];
 
@@ -231,7 +795,7 @@ export default function PremiumNavbar_${i}() {
       category: 'navbar',
       description: `Premium navigation asset featuring ${stylePreset.styleDesc}. Includes fully responsive desktop triggers, custom animations and collapsible hamburger configurations.`,
       difficulty,
-      htmlCode,
+      htmlCode: wrapHTMLInDocument(htmlCode, stylePreset.name),
       cssCode,
       jsCode,
       reactCode
@@ -262,13 +826,13 @@ export default function PremiumNavbar_${i}() {
       category: 'layout',
       description: `High-fidelity responsive layout providing ${stylePreset.styleDesc}. Perfect for landing sections, dashboard panels, and admin analytics consoles.`,
       difficulty,
-      htmlCode: `<div class="layout-grid-${i}">
+      htmlCode: wrapHTMLInDocument(`<div class="layout-grid-${i}">
   <div class="grid-card">
     <div class="card-icon">⚡</div>
     <h3>Feature Card ${i}</h3>
     <p>Fully optimized responsive layout grid element designed for scaling.</p>
   </div>
-</div>`,
+</div>`, `${stylePreset.name} Layout (v${i})`),
       cssCode: `.layout-grid-${i} {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -322,7 +886,27 @@ export default function PremiumLayout_${i}() {
     { name: '3D Torus Knot Generator', difficulty: 'Medium' as const, styleDesc: '3D geometrical torus knot rendering rotating dynamically in space' },
     { name: 'Matrix Digital Rain Shader', difficulty: 'Advanced' as const, styleDesc: 'custom fragment shader plane rendering dynamic text rain waterfalls' },
     { name: 'Dynamic HSL Wave Terrain', difficulty: 'Advanced' as const, styleDesc: 'waving mathematical landscape mesh with custom wireframe elevations' },
-    { name: 'Rotating Interactive Cube Controller', difficulty: 'Medium' as const, styleDesc: 'Three.js cube mesh rotated using active cursor mouse drags' }
+    { name: 'Rotating Interactive Cube Controller', difficulty: 'Medium' as const, styleDesc: 'Three.js cube mesh rotated using active cursor mouse drags' },
+    { name: 'Spinning 3D Double Pyramids', difficulty: 'Medium' as const, styleDesc: 'dual geometry spinning cones showing neomorphic visual telemetry' },
+    { name: 'Interactive Gravitational Matrix Dust', difficulty: 'Advanced' as const, styleDesc: 'gravitational orbit dust field attracting stars to cursor coordinates' },
+    { name: 'Twisted Ribbon DNA Strands', difficulty: 'Advanced' as const, styleDesc: 'double-helix vector loops linking code packages in space' },
+    { name: 'Waving Digital Coordinate Vectors', difficulty: 'Medium' as const, styleDesc: '3D spatial vector coordinate plane waving dynamically' },
+    { name: 'Starfield Depth Vortex', difficulty: 'Advanced' as const, styleDesc: 'procedurally generated starfield warping forward into the viewport' },
+    { name: '3D Wireframe Sphere Coordinates', difficulty: 'Easy' as const, styleDesc: 'interactive sphere coordinate lines tracking layout bounds' },
+    { name: 'Twin Sine Helix Loops', difficulty: 'Medium' as const, styleDesc: 'braided neon ribbon loops spinning symmetrically in space' },
+    { name: 'Matrix Numeric Coding Drop Cascades', difficulty: 'Advanced' as const, styleDesc: 'waterfall cascades of binary coding nodes mapping data telemetry' },
+    { name: 'Spanning 3D Rotating Capsule', difficulty: 'Easy' as const, styleDesc: 'capsule wireframe coordinate mesh rotating over layout limits' },
+    { name: 'Dynamic Spirograph Oscilloscope', difficulty: 'Medium' as const, styleDesc: 'hypnotic line-loop vector patterns morphing size and scaling on hover' },
+    { name: 'Rotating Interactive Wireframe Tetrahedron', difficulty: 'Easy' as const, styleDesc: '3-sided tetrahedral geometric structure spinning in coordinates' },
+    { name: 'Hyper-Pulsating Concentric Square Loops', difficulty: 'Medium' as const, styleDesc: 'nested box wireframes scaling up and down dynamically on keyframe cycles' },
+    { name: 'Helix DNA Twisting Dots', difficulty: 'Advanced' as const, styleDesc: 'double helix dots field mapping coordinates structure' },
+    { name: 'Dynamic Wavy Sound Tracks', difficulty: 'Medium' as const, styleDesc: 'multiple sound waves oscillating in synchronization with clock time' },
+    { name: 'Lorenz Attractor Fractal Loops', difficulty: 'Advanced' as const, styleDesc: 'mathematical chaos fractal curve plotted in 3D coordinate space' },
+    { name: 'Expanding Target Vector Coordinates', difficulty: 'Medium' as const, styleDesc: 'sonar radar coordinates scanning layout intersections' },
+    { name: 'Triple Layer Floating Particle Shells', difficulty: 'Advanced' as const, styleDesc: 'concentric sphere shells of coordinate particles rotating independently' },
+    { name: 'Cyberpunk Matrix Grid Scanner Lines', difficulty: 'Advanced' as const, styleDesc: 'spatial grid coordinates scanned by a neon laser sweep plane' },
+    { name: 'Spiral Orbital Stellar Loop', difficulty: 'Medium' as const, styleDesc: 'spiral galaxy particles loop orbiting standard perspectives' },
+    { name: 'Morphing Plasma Mesh Nodes', difficulty: 'Advanced' as const, styleDesc: 'organic fluid plasma bubble morphing its shape boundaries dynamically' }
   ];
 
   for (let i = 1; i <= 30; i++) {
@@ -335,9 +919,12 @@ export default function PremiumLayout_${i}() {
       category: 'fiber3d',
       description: `Cutting-edge 3D interactive graphics providing ${stylePreset.styleDesc}. Fully responsive viewport scales, raycaster bindings, and 60fps renders.`,
       difficulty,
-      htmlCode: `<div class="canvas-container-${i}">
-  <canvas id="three-canvas-${i}"></canvas>
+      htmlCode: wrapHTMLInDocument(
+        `<div class="canvas-container-${i} relative w-full h-[350px] bg-[#05060a] overflow-hidden rounded-lg">
+  <canvas id="three-canvas-${i}" class="w-full h-full block"></canvas>
 </div>`,
+        `R3F 3D ${stylePreset.name} (Preset #${i})`
+      ),
       cssCode: `.canvas-container-${i} {
   width: 100%;
   height: 350px;
@@ -351,12 +938,7 @@ export default function PremiumLayout_${i}() {
   height: 100%;
   display: block;
 }`,
-      jsCode: `// Three.js Core Animation Loop for ${stylePreset.name} Preset #${i}
-const canvas_${i} = document.getElementById('three-canvas-${i}');
-if (canvas_${i}) {
-  console.log('Initiating Three.js Engine for canvas preset #${i}');
-  // Simulates standard perspective camera, orbitals and vertex shaders
-}`,
+      jsCode: getFiber3DJSCode(i, stylePreset.name),
       reactCode: `import React, { useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 
@@ -723,7 +1305,7 @@ export default function HTMLGrid_${i}() {
       category: 'html-core',
       description: `Raw, high-performance HTML/CSS element loaded with ${preset.styleDesc} and procedural dynamic canvas keyframe loops.`,
       difficulty,
-      htmlCode,
+      htmlCode: wrapHTMLInDocument(htmlCode, preset.name),
       cssCode,
       jsCode,
       reactCode

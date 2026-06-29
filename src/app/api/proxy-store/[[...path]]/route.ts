@@ -8,7 +8,10 @@ function rewriteHtml(html: string): string {
     return `${attr}="/api/proxy-store/${relPath}"`;
   });
 
-  // 2. Rewrite srcset and data-srcset attributes (handles single and multiple comma-separated URLs)
+  // 2. Rewrite root links href="/" to our proxy-store root to prevent loading our parent landing page inside the iframe
+  modifiedHtml = modifiedHtml.replace(/href="\/"/g, 'href="/api/proxy-store/"');
+
+  // 3. Rewrite srcset and data-srcset attributes (handles single and multiple comma-separated URLs)
   const rewriteSrcset = (match: string, srcsetValue: string, attr: string) => {
     const rewritten = srcsetValue
       .split(',')
@@ -24,22 +27,37 @@ function rewriteHtml(html: string): string {
   };
   modifiedHtml = modifiedHtml.replace(/(srcset|data-srcset)="([^"]+)"/g, (match, attr, value) => rewriteSrcset(match, value, attr));
 
-  // 3. Rewrite url('/...') or url("/...") or url(/...) in stylesheets/inline styles to route through our proxy-store path
+  // 4. Rewrite url('/...') or url("/...") or url(/...) in stylesheets/inline styles to route through our proxy-store path
   modifiedHtml = modifiedHtml.replace(/url\((['"]?)\/([^'"\)]+)\1\)/g, (match, quote, relPath) => {
     return `url(${quote}/api/proxy-store/${relPath}${quote})`;
   });
 
-  // 4. Rewrite absolute links pointing to magics.duoservers.com to our proxy-store path
-  modifiedHtml = modifiedHtml.replace(/href="https:\/\/magics\.duoservers\.com\/([^"]*)"/g, (match, relPath) => {
+  // 5. Rewrite absolute links pointing to store246106.duoservers.com (with or without trailing slash) to our proxy-store path
+  modifiedHtml = modifiedHtml.replace(/href="https:\/\/store246106\.duoservers\.com\/?([^"]*)"/g, (match, relPath) => {
     return `href="/api/proxy-store/${relPath}"`;
   });
 
-  // 5. Rewrite form actions to submit through our proxy-store path
+  // 6. Rewrite form actions to submit through our proxy-store path
   modifiedHtml = modifiedHtml.replace(/action="\/([^"]*)"/g, (match, relPath) => {
     return `action="/api/proxy-store/${relPath}"`;
   });
-  modifiedHtml = modifiedHtml.replace(/action="https:\/\/magics\.duoservers\.com\/([^"]*)"/g, (match, relPath) => {
+  modifiedHtml = modifiedHtml.replace(/action="https:\/\/store246106\.duoservers\.com\/?([^"]*)"/g, (match, relPath) => {
     return `action="/api/proxy-store/${relPath}"`;
+  });
+
+  // 7. Prevent browser autofill/autocomplete in proxy inputs (due to same-origin localhost credentials)
+  modifiedHtml = modifiedHtml.replace(/<input\s+([^>]*type=["'](?:text|email|password|username)["'][^>]*)>/gi, (match, attributes) => {
+    if (/autocomplete=/i.test(attributes)) {
+      return `<input ${attributes.replace(/autocomplete=["'][^"']*["']/gi, 'autocomplete="new-password"')}>`;
+    }
+    return `<input ${attributes} autocomplete="new-password">`;
+  });
+
+  modifiedHtml = modifiedHtml.replace(/<form\s+([^>]*)>/gi, (match, attributes) => {
+    if (/autocomplete=/i.test(attributes)) {
+      return `<form ${attributes.replace(/autocomplete=["'][^"']*["']/gi, 'autocomplete="off"')}>`;
+    }
+    return `<form ${attributes} autocomplete="off">`;
   });
 
   return modifiedHtml;
@@ -50,10 +68,13 @@ export async function GET(
   context: { params: Promise<{ path?: string[] }> }
 ) {
   const { path: pathSegments } = await context.params;
-  const path = pathSegments ? pathSegments.join('/') : '';
+  let path = pathSegments ? pathSegments.join('/') : '';
+  if (path && /^[a-z]{2}$/.test(path)) {
+    path += '/';
+  }
   
   // Reconstruct the target URL
-  const targetUrl = new URL(`https://magics.duoservers.com/${path}`);
+  const targetUrl = new URL(`https://store246106.duoservers.com/${path}`);
   
   // Append any incoming query parameters
   const { searchParams } = new URL(req.url);
@@ -129,9 +150,12 @@ export async function POST(
   context: { params: Promise<{ path?: string[] }> }
 ) {
   const { path: pathSegments } = await context.params;
-  const path = pathSegments ? pathSegments.join('/') : '';
+  let path = pathSegments ? pathSegments.join('/') : '';
+  if (path && /^[a-z]{2}$/.test(path)) {
+    path += '/';
+  }
   
-  const targetUrl = new URL(`https://magics.duoservers.com/${path}`);
+  const targetUrl = new URL(`https://store246106.duoservers.com/${path}`);
   const { searchParams } = new URL(req.url);
   searchParams.forEach((val, key) => {
     targetUrl.searchParams.append(key, val);

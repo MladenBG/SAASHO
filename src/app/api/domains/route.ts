@@ -66,40 +66,11 @@ export async function GET(request: Request) {
 
       const dbRes = await query('SELECT * FROM domain_purchases ORDER BY id DESC');
 
-      // Create table if it doesn't exist yet for ssl
-      await query(`
-        CREATE TABLE IF NOT EXISTS ssl_purchases (
-          id SERIAL PRIMARY KEY,
-          domain_name VARCHAR(255) NOT NULL,
-          order_id VARCHAR(100),
-          product_id INT,
-          csr_code TEXT,
-          private_key TEXT,
-          dcv_method VARCHAR(50),
-          status VARCHAR(50) DEFAULT 'pending',
-          certificate_crt TEXT,
-          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-      `);
-      const sslRes = await query('SELECT domain_name, status FROM ssl_purchases');
-      const sslMap = new Map(sslRes.rows.map(row => [row.domain_name, row.status]));
-
       const domains = dbRes.rows.map(row => {
-        const domainSSLStatus = sslMap.get(row.domain_name);
-        
-        let mappedSSLStatus = 'active';
-        if (domainSSLStatus === 'pending_manual') {
-          mappedSSLStatus = 'pending_manual';
-        } else if (domainSSLStatus === 'pending') {
-          mappedSSLStatus = 'pending_api';
-        } else if (row.status === 'pending_manual') {
-          mappedSSLStatus = 'pending_domain';
-        }
-
         return {
           id: row.id,
           domain_name: row.domain_name,
-          ssl_status: mappedSSLStatus,
+          ssl_status: 'active',
           ssl_expiry: row.expires_at || new Date(Date.now() + 365*24*60*60*1000).toISOString(),
           registration_date: row.purchase_date,
           status: row.status || 'active'

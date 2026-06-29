@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import GlassCard from './GlassCard';
 import { 
-  CreditCard, 
   CheckCircle, 
   Loader2, 
   ShieldCheck, 
@@ -30,77 +29,259 @@ export default function PaymentModal({
   itemType,
   onSuccess
 }: PaymentModalProps) {
-  const [selectedTab, setSelectedTab] = useState<'credit-card' | 'nowpayments'>('credit-card');
+  const [selectedTab, setSelectedTab] = useState<'paypal' | 'nowpayments'>('paypal');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  
-  // Credit Card States
-  const [ccName, setCcName] = useState('');
-  const [ccNumber, setCcNumber] = useState('');
-  const [ccExpiry, setCcExpiry] = useState('');
-  const [ccCvv, setCcCvv] = useState('');
+  const [paypalLoaded, setPaypalLoaded] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
+  const [checkingAuth, setCheckingAuth] = useState<boolean>(true);
+
+  // Check auth on modal open
+  useEffect(() => {
+    if (isOpen) {
+      setCheckingAuth(true);
+      fetch('/api/auth/me')
+        .then(res => res.json())
+        .then(data => {
+          if (data.success && data.user) {
+            setIsAuthenticated(true);
+          } else {
+            setIsAuthenticated(false);
+          }
+          setCheckingAuth(false);
+        })
+        .catch(() => {
+          setIsAuthenticated(false);
+          setCheckingAuth(false);
+        });
+    }
+  }, [isOpen]);
+
+  const [authTab, setAuthTab] = useState<'login' | 'register'>('register');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [companyName, setCompanyName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [country, setCountry] = useState('');
+  const [town, setTown] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthLoading(true);
+
+    try {
+      if (authTab === 'register') {
+        if (!email || !password || !companyName || !firstName || !lastName || !country || !town) {
+          setAuthError('All registration fields are required.');
+          setAuthLoading(false);
+          return;
+        }
+
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email,
+            password,
+            company_name: companyName,
+            first_name: firstName,
+            last_name: lastName,
+            country,
+            town
+          })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          setIsAuthenticated(true);
+        } else {
+          setAuthError(data.error || 'Registration failed.');
+        }
+      } else {
+        // Login
+        if (!email || !password) {
+          setAuthError('Email and Password are required.');
+          setAuthLoading(false);
+          return;
+        }
+
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          setIsAuthenticated(true);
+        } else {
+          setAuthError(data.error || 'Invalid credentials.');
+        }
+      }
+    } catch (err: any) {
+      setAuthError('Connection error: ' + err.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  // Load PayPal SDK script dynamically when PayPal tab is selected
+  useEffect(() => {
+    if (isOpen && selectedTab === 'paypal') {
+      if ((window as any).paypal) {
+        setPaypalLoaded(true);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = `https://www.paypal.com/sdk/js?client-id=Ae0yQmVKayQtlh_5G7xjRVrCmMK7iw3uu6RiHQ8SnbV_yrfvMt49BcDCZV2kPrj5syR86LitPFY0jkee&currency=USD`;
+      script.addEventListener('load', () => setPaypalLoaded(true));
+      script.addEventListener('error', () => {
+        console.error('Failed to load PayPal SDK');
+      });
+      document.body.appendChild(script);
+    }
+  }, [isOpen, selectedTab]);
+
+  // Render PayPal buttons once SDK is loaded and container is available
+  useEffect(() => {
+    if (paypalLoaded && selectedTab === 'paypal' && isOpen) {
+      const container = document.getElementById('paypal-button-container');
+      if (container) {
+        container.innerHTML = ''; // prevent duplicates
+        try {
+          (window as any).paypal.Buttons({
+            style: {
+              layout: 'vertical',
+              color: 'gold',
+              shape: 'rect',
+              label: 'paypal',
+              height: 40
+            },
+             createOrder: async (data: any, actions: any) => {
+              if (!isAuthenticated) {
+                if (!email || !password || !firstName || !lastName || !country || !town) {
+                  setAuthError('All registration fields are required.');
+                  alert('All registration fields are required.');
+                  throw new Error('Registration fields missing');
+                }
+
+                setAuthLoading(true);
+                try {
+                  const regRes = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      email,
+                      password,
+                      company_name: 'Individual',
+                      first_name: firstName,
+                      last_name: lastName,
+                      country,
+                      town
+                    })
+                  });
+                  const regData = await regRes.json();
+                  if (!regData.success) {
+                    setAuthError(regData.error || 'Registration failed.');
+                    alert('Registration failed: ' + regData.error);
+                    throw new Error(regData.error);
+                  }
+                  setIsAuthenticated(true);
+                } catch (err: any) {
+                  setAuthError(err.message);
+                  throw err;
+                } finally {
+                  setAuthLoading(false);
+                }
+              }
+
+              return actions.order.create({
+                purchase_units: [{
+                  description: itemName,
+                  amount: {
+                    currency_code: 'USD',
+                    value: amount.toString()
+                  }
+                }]
+              });
+            },
+            onApprove: async (data: any, actions: any) => {
+              setIsProcessing(true);
+              try {
+                await actions.order.capture();
+                // Send transaction log to database
+                const res = await fetch('/api/billing/charge', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ amount, item_type: itemType })
+                });
+                const responseData = await res.json();
+                if (responseData.success) {
+                  setIsProcessing(false);
+                  setIsSuccess(true);
+                } else {
+                  alert('Billing verification failed.');
+                  setIsProcessing(false);
+                }
+              } catch (err) {
+                console.error('PayPal Approve Error:', err);
+                setIsProcessing(false);
+              }
+            },
+            onError: (err: any) => {
+              console.error('PayPal Transaction Error:', err);
+            }
+          }).render('#paypal-button-container');
+        } catch (e) {
+          console.error('PayPal render error:', e);
+        }
+      }
+    }
+  }, [paypalLoaded, selectedTab, isOpen, amount, itemName, itemType, checkingAuth, isAuthenticated]);
 
   // NOWPayments Crypto States
-  const [cryptoAsset, setCryptoAsset] = useState<'BTC' | 'ETH' | 'USDT' | 'LTC'>('USDT');
-  const [cryptoAddress, setCryptoAddress] = useState('');
-  const [cryptoCopied, setCryptoCopied] = useState(false);
-  const [txHash, setTxHash] = useState('');
+  const [invoiceUrl, setInvoiceUrl] = useState('');
+  const [isLoadingInvoice, setIsLoadingInvoice] = useState(false);
+
+  // Fetch real NOWPayments invoice URL when crypto tab is active
+  useEffect(() => {
+    if (isOpen && selectedTab === 'nowpayments' && isAuthenticated) {
+      const getInvoice = async () => {
+        setIsLoadingInvoice(true);
+        try {
+          const res = await fetch('/api/billing/nowpayments/create-invoice', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount, itemName, itemType })
+          });
+          const data = await res.json();
+          if (data.success) {
+            setInvoiceUrl(data.invoice_url);
+          }
+        } catch (e) {
+          console.error('Failed to create NOWPayments invoice:', e);
+        } finally {
+          setIsLoadingInvoice(false);
+        }
+      };
+      getInvoice();
+    } else if (!isOpen || !isAuthenticated) {
+      setInvoiceUrl('');
+    }
+  }, [isOpen, selectedTab, amount, itemName, itemType, isAuthenticated]);
 
   // Reset tab to correct default based on item type when modal opens or itemType changes
   useEffect(() => {
     if (isOpen) {
-      setSelectedTab(itemType === 'domain' ? 'nowpayments' : 'credit-card');
+      setSelectedTab(itemType === 'domain' ? 'nowpayments' : 'paypal');
     }
   }, [itemType, isOpen]);
 
-  // Auto-generate a beautiful mock wallet address on crypto change
-  useEffect(() => {
-    const addresses = {
-      BTC: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
-      ETH: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
-      USDT: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
-      LTC: 'LQD85VjYwE4W5QWcEa9qVbZ3L5sQ2mR9fZ'
-    };
-    setCryptoAddress(addresses[cryptoAsset]);
-    setCryptoCopied(false);
-  }, [cryptoAsset]);
-
   if (!isOpen) return null;
-
-  const copyAddressToClipboard = () => {
-    navigator.clipboard.writeText(cryptoAddress);
-    setCryptoCopied(true);
-    setTimeout(() => setCryptoCopied(false), 2000);
-  };
-
-  const handlePaymentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsProcessing(true);
-
-    try {
-      // Post transaction details to billing SQL database API
-      const res = await fetch('/api/billing/charge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount, item_type: itemType })
-      });
-      const data = await res.json();
-
-      if (data.success) {
-        setTimeout(() => {
-          setIsProcessing(false);
-          setIsSuccess(true);
-        }, 1500);
-      } else {
-        alert('Payment processing failed. Please try again.');
-        setIsProcessing(false);
-      }
-    } catch (err) {
-      console.error('Payment Error:', err);
-      alert('Error connecting to gateway.');
-      setIsProcessing(false);
-    }
-  };
 
   const triggerSuccessAction = () => {
     onSuccess();
@@ -133,6 +314,7 @@ export default function PaymentModal({
           {!isProcessing && !isSuccess && (
             <button
               onClick={onClose}
+              aria-label="Close modal"
               style={{
                 position: 'absolute',
                 top: '15px',
@@ -148,8 +330,12 @@ export default function PaymentModal({
             </button>
           )}
 
-          {/* Success Screen */}
-          {isSuccess ? (
+          {checkingAuth ? (
+            <div style={{ textAlign: 'center', padding: '50px 0' }}>
+              <Loader2 size={44} className="animate-spin" style={{ color: 'var(--primary)', margin: '0 auto 20px' }} />
+              <h4 style={{ fontSize: '16px', color: 'white', margin: 0 }}>Checking checkout session...</h4>
+            </div>
+          ) : isSuccess ? (
             <div style={{ textAlign: 'center', padding: '20px 0' }}>
               <div 
                 style={{
@@ -225,6 +411,54 @@ export default function PaymentModal({
                 </div>
               </div>
 
+              {/* IF NOT AUTHENTICATED: RENDER REGISTRATION FIELDS DIRECTLY */}
+              {!isAuthenticated && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px', paddingBottom: '20px', borderBottom: '1px solid var(--border-glass)', textAlign: 'left' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>
+                    1. Create Your Reseller Account (Required)
+                  </span>
+                  
+                  {authError && (
+                    <div style={{ color: '#ef4444', fontSize: '12px', background: 'rgba(239, 68, 68, 0.1)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)', lineHeight: '1.4' }}>
+                      {authError}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>First Name</label>
+                      <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="Alpha" />
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>Last Name</label>
+                      <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="Client" />
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>Email Address</label>
+                      <input type="email" value={email} onChange={e => setEmail(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="client@test.com" />
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>Password</label>
+                      <input type="password" value={password} onChange={e => setPassword(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="••••••••" />
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>Country</label>
+                      <input type="text" value={country} onChange={e => setCountry(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="United States" />
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>Town</label>
+                      <input type="text" value={town} onChange={e => setTown(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="New York" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Gateway Tabs */}
               {itemType !== 'domain' && (
                 <div 
@@ -239,7 +473,7 @@ export default function PaymentModal({
                   }}
                 >
                   {[
-                    { id: 'credit-card', label: 'Payoneer Checkout' },
+                    { id: 'paypal', label: 'PayPal Checkout' },
                     { id: 'nowpayments', label: 'Crypto (NOW)' }
                   ].map(t => (
                     <button
@@ -265,216 +499,264 @@ export default function PaymentModal({
                 </div>
               )}
 
+              <span style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', display: 'block', marginBottom: '10px', textAlign: 'left' }}>
+                {!isAuthenticated ? '2. Select Payment Method' : 'Select Payment Method'}
+              </span>
+
               {/* Tab Contents */}
-              <form onSubmit={handlePaymentSubmit}>
+              <div style={{ marginTop: '5px' }}>
                 
-                {/* 2. CREDIT CARD TAB */}
-                {selectedTab === 'credit-card' && itemType !== 'domain' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <label style={{ color: 'var(--text-secondary)', fontSize: '12px', fontWeight: 600 }}>Cardholder Name</label>
-                      <input
-                        type="text"
-                        required
-                        value={ccName}
-                        onChange={e => setCcName(e.target.value)}
-                        placeholder="John Doe"
-                        style={{ padding: '10px', background: '#0b0c15', border: '1px solid var(--border-glass)', color: 'white', borderRadius: '8px', fontSize: '13px', outline: 'none' }}
-                      />
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <label style={{ color: 'var(--text-secondary)', fontSize: '12px', fontWeight: 600 }}>Card Number</label>
-                      <div style={{ position: 'relative' }}>
-                        <CreditCard size={16} style={{ position: 'absolute', left: '10px', top: '12px', color: 'var(--text-muted)' }} />
-                        <input
-                          type="text"
-                          required
-                          value={ccNumber}
-                          onChange={e => setCcNumber(e.target.value.replace(/\s?/g, '').replace(/(\d{4})/g, '$1 ').trim().slice(0, 19))}
-                          placeholder="4111 2222 3333 4444"
-                          style={{ width: '100%', padding: '10px 10px 10px 34px', background: '#0b0c15', border: '1px solid var(--border-glass)', color: 'white', borderRadius: '8px', fontSize: '13px', outline: 'none' }}
-                        />
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <label style={{ color: 'var(--text-secondary)', fontSize: '12px', fontWeight: 600 }}>Expiry Date</label>
-                        <input
-                          type="text"
-                          required
-                          value={ccExpiry}
-                          onChange={e => setCcExpiry(e.target.value.replace(/\s?/g, '').replace(/(\d{2})/g, '$1/').replace(/\/$/, '').slice(0, 5))}
-                          placeholder="MM/YY"
-                          style={{ padding: '10px', background: '#0b0c15', border: '1px solid var(--border-glass)', color: 'white', borderRadius: '8px', fontSize: '13px', outline: 'none', textAlign: 'center' }}
-                        />
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <label style={{ color: 'var(--text-secondary)', fontSize: '12px', fontWeight: 600 }}>CVV Code</label>
-                        <input
-                          type="password"
-                          required
-                          value={ccCvv}
-                          onChange={e => setCcCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                          placeholder="•••"
-                          style={{ padding: '10px', background: '#0b0c15', border: '1px solid var(--border-glass)', color: 'white', borderRadius: '8px', fontSize: '13px', outline: 'none', textAlign: 'center' }}
-                        />
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      style={{
-                        width: '100%',
-                        padding: '12px',
-                        borderRadius: '8px',
-                        background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-                        color: 'white',
-                        fontWeight: 700,
-                        fontSize: '14px',
-                        border: 'none',
-                        cursor: 'pointer',
-                        boxShadow: 'var(--shadow-neon)',
-                        marginTop: '10px'
-                      }}
-                    >
-                      Pay with Payoneer Checkout
-                    </button>
+                {/* 2. PAYPAL TAB */}
+                {selectedTab === 'paypal' && itemType !== 'domain' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                    {!isAuthenticated ? (
+                      <button
+                        type="button"
+                        disabled={authLoading}
+                        onClick={async () => {
+                          if (!email || !password || !firstName || !lastName || !country || !town) {
+                            setAuthError('All registration fields are required.');
+                            alert('All registration fields are required.');
+                            return;
+                          }
+                          setAuthLoading(true);
+                          setAuthError('');
+                          try {
+                            const regRes = await fetch('/api/auth/register', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                email,
+                                password,
+                                company_name: 'Individual',
+                                first_name: firstName,
+                                last_name: lastName,
+                                country,
+                                town
+                              })
+                            });
+                            const regData = await regRes.json();
+                            if (regData.success) {
+                              setIsAuthenticated(true);
+                            } else {
+                              setAuthError(regData.error || 'Registration failed.');
+                            }
+                          } catch (err: any) {
+                            setAuthError(err.message);
+                          } finally {
+                            setAuthLoading(false);
+                          }
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '14px',
+                          borderRadius: '8px',
+                          background: 'linear-gradient(135deg, #0070ba, #003087)',
+                          color: 'white',
+                          fontWeight: 700,
+                          fontSize: '14px',
+                          border: 'none',
+                          cursor: 'pointer',
+                          boxShadow: '0 0 15px rgba(0, 112, 186, 0.3)',
+                          textAlign: 'center',
+                          opacity: authLoading ? 0.7 : 1
+                        }}
+                      >
+                        {authLoading ? 'Registering Account...' : 'Register & Pay with PayPal'}
+                      </button>
+                    ) : (
+                      <>
+                        <div id="paypal-button-container" style={{ minHeight: '150px' }}></div>
+                        {!paypalLoaded && (
+                          <div style={{ textAlign: 'center', padding: '20px 0', border: '1px dashed var(--border-glass)', borderRadius: '8px', background: 'rgba(255,255,255,0.01)' }}>
+                            <Loader2 size={24} className="animate-spin" style={{ color: 'var(--primary)', margin: '0 auto 10px' }} />
+                            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Loading PayPal Checkout...</span>
+                          </div>
+                        )}
+                      </>
+                    )}
                   </div>
                 )}
 
                 {/* 3. NOWPAYMENTS CRYPTO TAB */}
                 {selectedTab === 'nowpayments' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     
-                    {/* Coin Selector */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>Select Crypto Coin:</span>
-                      <select
-                        value={cryptoAsset}
-                        onChange={e => setCryptoAsset(e.target.value as any)}
+                    {!isAuthenticated ? (
+                      <button
+                        type="button"
+                        disabled={authLoading}
+                        onClick={async () => {
+                          if (!email || !password || !firstName || !lastName || !country || !town) {
+                            setAuthError('All registration fields are required.');
+                            alert('All registration fields are required.');
+                            return;
+                          }
+                          setAuthLoading(true);
+                          setAuthError('');
+                          try {
+                            const regRes = await fetch('/api/auth/register', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                email,
+                                password,
+                                company_name: 'Individual',
+                                first_name: firstName,
+                                last_name: lastName,
+                                country,
+                                town
+                              })
+                            });
+                            const regData = await regRes.json();
+                            if (regData.success) {
+                              setIsAuthenticated(true);
+                              // Trigger NOWPayments invoice generation
+                              setIsLoadingInvoice(true);
+                              const resInvoice = await fetch('/api/billing/nowpayments/create-invoice', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ amount, itemName, itemType })
+                              });
+                              const dataInvoice = await resInvoice.json();
+                              if (dataInvoice.success) {
+                                setInvoiceUrl(dataInvoice.invoice_url);
+                                window.open(dataInvoice.invoice_url, '_blank');
+                              } else {
+                                alert('Failed to generate crypto invoice.');
+                              }
+                            } else {
+                              setAuthError(regData.error || 'Registration failed.');
+                            }
+                          } catch (err: any) {
+                            setAuthError(err.message);
+                          } finally {
+                            setAuthLoading(false);
+                          }
+                        }}
                         style={{
-                          padding: '6px 12px',
-                          background: '#0b0c15',
-                          border: '1px solid var(--border-glass)',
+                          width: '100%',
+                          padding: '14px',
+                          borderRadius: '8px',
+                          background: 'linear-gradient(135deg, #f7931a, #627eea)',
                           color: 'white',
-                          borderRadius: '6px',
-                          fontSize: '12px',
-                          outline: 'none',
-                          cursor: 'pointer'
+                          fontWeight: 700,
+                          fontSize: '14px',
+                          border: 'none',
+                          cursor: 'pointer',
+                          boxShadow: '0 0 15px rgba(247, 147, 26, 0.3)',
+                          textAlign: 'center',
+                          opacity: authLoading ? 0.7 : 1
                         }}
                       >
-                        <option value="USDT">USDT (ERC-20)</option>
-                        <option value="BTC">Bitcoin (BTC)</option>
-                        <option value="ETH">Ethereum (ETH)</option>
-                        <option value="LTC">Litecoin (LTC)</option>
-                      </select>
-                    </div>
-
-                    {/* QR Code and Deposit Box */}
-                    <div 
-                      style={{ 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        gap: '15px', 
-                        background: 'rgba(255,255,255,0.01)', 
-                        border: '1px solid var(--border-glass)',
-                        padding: '12px',
-                        borderRadius: '8px'
-                      }}
-                    >
-                      <div 
-                        style={{ 
-                          width: '70px', 
-                          height: '70px', 
-                          background: 'white', 
-                          borderRadius: '6px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: '#07080d'
-                        }}
-                      >
-                        <QrCode size={52} />
+                        {authLoading ? 'Registering Account...' : 'Register & Pay with Crypto'}
+                      </button>
+                    ) : isLoadingInvoice ? (
+                      <div style={{ textAlign: 'center', padding: '25px 0', border: '1px dashed var(--border-glass)', borderRadius: '8px', background: 'rgba(255,255,255,0.01)' }}>
+                        <Loader2 size={24} className="animate-spin" style={{ color: 'var(--primary)', margin: '0 auto 10px' }} />
+                        <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Generating Secure Invoice...</span>
                       </div>
+                    ) : invoiceUrl ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <a
+                          href={invoiceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '8px',
+                            width: '100%',
+                            padding: '14px',
+                            borderRadius: '8px',
+                            background: 'linear-gradient(135deg, #f7931a, #627eea)', // BTC / ETH colors
+                            color: 'white',
+                            fontWeight: 700,
+                            fontSize: '14px',
+                            textDecoration: 'none',
+                            boxShadow: '0 0 15px rgba(247, 147, 26, 0.3)',
+                            textAlign: 'center',
+                            transition: 'all 0.3s ease'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.boxShadow = '0 0 25px rgba(247, 147, 26, 0.6)';
+                            e.currentTarget.style.transform = 'translateY(-1px)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.boxShadow = '0 0 15px rgba(247, 147, 26, 0.3)';
+                            e.currentTarget.style.transform = 'translateY(0)';
+                          }}
+                        >
+                          <QrCode size={18} /> Pay securely with NOWPayments ↗
+                        </a>
 
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600 }}>
-                          SEND EXACTLY ${amount} VALUE TO ADDRESS:
-                        </span>
-                        
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
-                          <input
-                            type="text"
-                            readOnly
-                            value={cryptoAddress}
-                            style={{
-                              flex: 1,
-                              background: 'transparent',
-                              border: 'none',
-                              color: 'white',
-                              fontSize: '11px',
-                              fontFamily: 'monospace',
-                              padding: 0,
-                              outline: 'none',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis'
-                            }}
-                          />
-                          <button
-                            type="button"
-                            onClick={copyAddressToClipboard}
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              color: cryptoCopied ? '#10b981' : 'var(--text-secondary)',
-                              cursor: 'pointer',
-                              padding: '2px'
-                            }}
-                          >
-                            {cryptoCopied ? <Check size={14} /> : <Copy size={14} />}
-                          </button>
+                        <div 
+                          style={{ 
+                            fontSize: '12px', 
+                            color: 'var(--text-muted)', 
+                            lineHeight: '1.6', 
+                            textAlign: 'center',
+                            background: 'rgba(255,255,255,0.02)',
+                            border: '1px solid var(--border-glass)',
+                            padding: '12px',
+                            borderRadius: '8px'
+                          }}
+                        >
+                          After clicking the button above, you will be redirected to NOWPayments to pay securely. Once paid, the network will automatically confirm your purchase and activate your order.
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setIsProcessing(true);
+                            try {
+                              // Send transaction log to database
+                              const res = await fetch('/api/billing/charge', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ amount, item_type: itemType })
+                              });
+                              const responseData = await res.json();
+                              if (responseData.success) {
+                                setIsProcessing(false);
+                                setIsSuccess(true);
+                              } else {
+                                alert('Billing verification failed.');
+                                setIsProcessing(false);
+                              }
+                            } catch (err) {
+                              console.error('Crypto success verification error:', err);
+                              setIsProcessing(false);
+                            }
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '12px',
+                            borderRadius: '8px',
+                            background: 'rgba(16, 185, 129, 0.1)',
+                            border: '1px solid rgba(16, 185, 129, 0.3)',
+                            color: '#10b981',
+                            fontWeight: 700,
+                            fontSize: '13px',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s ease',
+                            marginTop: '5px'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background = 'rgba(16, 185, 129, 0.2)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background = 'rgba(16, 185, 129, 0.1)';
+                          }}
+                        >
+                          I have completed the payment
+                        </button>
                       </div>
-                    </div>
-
-                    {/* Tx Hash verification */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <label style={{ color: 'var(--text-secondary)', fontSize: '11px', fontWeight: 600 }}>
-                        Enter Transaction Hash (TxHash) for instant validation:
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={txHash}
-                        onChange={e => setTxHash(e.target.value)}
-                        placeholder="e.g. 0x5a8...7b2c9"
-                        style={{ padding: '8px', background: '#0b0c15', border: '1px solid var(--border-glass)', color: 'white', borderRadius: '6px', fontSize: '12px', outline: 'none', fontFamily: 'monospace' }}
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      style={{
-                        width: '100%',
-                        padding: '12px',
-                        borderRadius: '8px',
-                        background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-                        color: 'white',
-                        fontWeight: 700,
-                        fontSize: '14px',
-                        border: 'none',
-                        cursor: 'pointer',
-                        boxShadow: 'var(--shadow-neon)'
-                      }}
-                    >
-                      Verify Crypto Deposit
-                    </button>
+                    ) : null}
                   </div>
                 )}
-              </form>
+              </div>
 
               {/* Secure Trust Seal */}
               <div 

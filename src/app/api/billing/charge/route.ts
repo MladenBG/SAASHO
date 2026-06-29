@@ -9,10 +9,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Missing billing details (amount or item_type)' }, { status: 400 });
     }
 
+    // Retrieve user_id from active session cookie
+    const sessionCookie = req.cookies.get('auth_session');
+    let userId = null;
+    if (sessionCookie && sessionCookie.value) {
+      try {
+        const session = JSON.parse(sessionCookie.value);
+        userId = session.id || null;
+      } catch (e) {
+        // Ignore parse error
+      }
+    }
+
     // Insert transaction into the sales database table
     const res = await query(
-      'INSERT INTO sales (amount, item_type) VALUES ($1, $2) RETURNING *',
-      [parseFloat(amount), item_type]
+      'INSERT INTO sales (amount, item_type, user_id) VALUES ($1, $2, $3) RETURNING *',
+      [parseFloat(amount), item_type, userId]
     );
 
     return NextResponse.json({

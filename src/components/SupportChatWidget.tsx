@@ -241,6 +241,7 @@ export default function SupportChatWidget() {
             </div>
             <button
               onClick={() => setIsOpen(false)}
+              aria-label="Close support chat"
               style={{
                 background: 'rgba(255,255,255,0.05)',
                 border: 'none',
@@ -451,6 +452,7 @@ export default function SupportChatWidget() {
                     setAttachment(null);
                     setAttachmentName('');
                   }}
+                  aria-label="Remove attachment"
                   style={{
                     background: 'rgba(255,255,255,0.08)',
                     border: 'none',
@@ -477,6 +479,7 @@ export default function SupportChatWidget() {
               <button
                 type="button"
                 onClick={triggerFileInput}
+                aria-label="Attach file to chat"
                 style={{
                   width: '38px',
                   height: '38px',
@@ -526,6 +529,7 @@ export default function SupportChatWidget() {
               <button
                 type="submit"
                 disabled={isSending || (!inputText.trim() && !attachment)}
+                aria-label="Send message"
                 style={{
                   width: '38px',
                   height: '38px',

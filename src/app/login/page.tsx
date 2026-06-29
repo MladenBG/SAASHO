@@ -114,7 +114,7 @@ export default function LoginPage() {
               Welcome to Melting Host
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '4px' }}>
-              Sign in to manage your reseller command console
+              Sign in to manage your command console
             </p>
           </div>
         </div>

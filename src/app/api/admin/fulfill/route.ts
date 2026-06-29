@@ -47,16 +47,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ success: true, message: 'Domain manual registration marked active.' });
     }
 
-    if (type === 'ssl') {
-      if (!certificate_crt) {
-        return NextResponse.json({ success: false, error: 'Certificate CRT is required to fulfill SSL' }, { status: 400 });
-      }
-      await query(
-        "UPDATE ssl_purchases SET status = 'active', certificate_crt = $1 WHERE id = $2 OR domain_name = $2::text",
-        [certificate_crt, id]
-      );
-      return NextResponse.json({ success: true, message: 'SSL certificate manual activation complete.' });
-    }
+
 
     return NextResponse.json({ success: false, error: 'Invalid type specified' }, { status: 400 });
 

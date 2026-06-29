@@ -7,6 +7,7 @@ import GlassCard from '@/components/GlassCard';
 import DynamicPreviewBox from '@/components/DynamicPreviewBox';
 import PaymentModal from '@/components/PaymentModal';
 import { getMarketplaceAssets, UIAsset } from '@/lib/marketplaceAssets';
+import { useTranslation } from '@/hooks/useTranslation';
 import { 
   Layers,
   Menu,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 
 export default function PublicMarketplacePage() {
+  const { t } = useTranslation();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeTabMap, setActiveTabMap] = useState<Record<string, 'html-css-js' | 'react-tailwind'>>({});
   const [showPaymentModal, setShowPaymentModal] = useState<boolean>(false);
@@ -25,6 +27,18 @@ export default function PublicMarketplacePage() {
   const [unlockedAssets, setUnlockedAssets] = useState<string[]>([]);
   const [isUpgraded, setIsUpgraded] = useState<boolean>(false);
   const [checkoutItemName, setCheckoutItemName] = useState<string>('');
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.user && data.user.role === 'admin') {
+          setIsAdmin(true);
+        }
+      })
+      .catch(err => console.error('Error fetching admin status:', err));
+  }, []);
   
   // Load 90 distinct premium UI assets
   const assets: UIAsset[] = getMarketplaceAssets();
@@ -52,6 +66,9 @@ export default function PublicMarketplacePage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-dark, #07080d)', color: 'var(--text-primary)', fontFamily: "'Outfit', sans-serif" }}>
+      <title>{`${t('seo.title')} - ${t('navbar.codes')}`}</title>
+      <meta name="description" content={t('seo.description')} />
+      <meta name="keywords" content={t('seo.keywords')} />
       {/* Universal landing navigation */}
       <Navbar />
 
@@ -74,13 +91,13 @@ export default function PublicMarketplacePage() {
               marginBottom: '15px'
             }}
           >
-            🔥 Premium Design Assets (90 Packages Available)
+            🔥 {t('marketplace.badge', 'Premium Design Assets (90 Packages Available)')}
           </span>
           <h1 style={{ fontSize: '46px', fontWeight: 900, color: 'white', margin: '0 0 16px 0', lineHeight: 1.1 }} className="text-gradient">
-            UI Components & Web Packages
+            {t('marketplace.title', 'UI Components & Web Packages')}
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '16px', lineHeight: 1.6, margin: 0 }}>
-            Browse and interact with our fully pre-coded, highly animated components. Review real-time previews before unlocking source packages for HTML/CSS/JS or Next.js!
+            {t('marketplace.subtitle', 'Browse and interact with our fully pre-coded, highly animated components. Review real-time previews before unlocking source packages for HTML/Tailwind/JS or Next.js!')}
           </p>
         </div>
 
@@ -90,17 +107,17 @@ export default function PublicMarketplacePage() {
             display: 'flex', 
             justifyContent: 'center',
             gap: '10px', 
-            overflowX: 'auto',
+            flexWrap: 'wrap',
             paddingBottom: '10px',
             borderBottom: '1px solid var(--border-glass)' 
           }}
         >
           {[
-            { id: 'all', label: 'All UI Packages', icon: Layers },
-            { id: 'navbar', label: '30 Navbars & Headers', icon: Menu },
-            { id: 'layout', label: '30 Grids & Layouts', icon: Grid },
-            { id: 'fiber3d', label: '30 Fiber 3D Animations', icon: Sparkles },
-            { id: 'html-core', label: '30 HTML Navbars & Layouts', icon: Code }
+            { id: 'all', key: 'all', label: 'All UI Packages', icon: Layers },
+            { id: 'navbar', key: 'navbar', label: '30 Navbars & Headers', icon: Menu },
+            { id: 'layout', key: 'layout', label: '30 Grids & Layouts', icon: Grid },
+            { id: 'fiber3d', key: 'fiber3d', label: '30 Fiber 3D Animations', icon: Sparkles },
+            { id: 'html-core', key: 'html_core', label: '30 HTML Navbars & Layouts', icon: Code }
           ].map(cat => {
             const Icon = cat.icon;
             return (
@@ -125,7 +142,7 @@ export default function PublicMarketplacePage() {
                 }}
               >
                 <Icon size={14} />
-                {cat.label}
+                {t(`marketplace.cat_${cat.key}`, cat.label)}
               </button>
             );
           })}
@@ -136,7 +153,7 @@ export default function PublicMarketplacePage() {
           {filteredAssets.map((asset, idx) => {
             const activeTab = activeTabMap[asset.id] || 'html-css-js';
             const sampleCode = activeTab === 'html-css-js' 
-              ? `/* === HTML & CSS === */\n${asset.htmlCode}\n${asset.cssCode}` 
+              ? `/* === HTML === */\n${asset.htmlCode}\n\n/* === JS === */\n${asset.jsCode}` 
               : asset.reactCode;
 
             return (
@@ -144,9 +161,9 @@ export default function PublicMarketplacePage() {
                 {/* Info Header */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'white', margin: '0 0 4px 0' }}>{asset.name}</h3>
+                    <h3 style={{ fontSize: '20px', fontWeight: 800, color: 'white', margin: '0 0 4px 0' }}>{t(`marketplace.asset_${asset.id}_name`, asset.name)}</h3>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '13px', margin: 0 }}>
-                      {asset.description}
+                      {t(`marketplace.asset_${asset.id}_desc`, asset.description)}
                     </p>
                   </div>
                   <span 
@@ -161,16 +178,16 @@ export default function PublicMarketplacePage() {
                       whiteSpace: 'nowrap'
                     }}
                   >
-                    {asset.difficulty}
+                    {t(`marketplace.diff_${asset.difficulty.toLowerCase()}`, asset.difficulty)}
                   </span>
                 </div>
 
                 {/* Shared Interactive Physics Sandbox Previewer */}
                 <div>
                   <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
-                    🟢 Interactive Live Canvas
+                    🟢 {t('marketplace.live_canvas', 'Interactive Live Canvas')}
                   </span>
-                  <DynamicPreviewBox category={asset.category} index={idx} />
+                  <DynamicPreviewBox category={asset.category} index={parseInt(asset.id.split('-').pop() || '1') - 1} />
                 </div>
 
                 {/* Blurred Paywall Code Block */}
@@ -190,7 +207,7 @@ export default function PublicMarketplacePage() {
                           cursor: 'pointer'
                         }}
                       >
-                        HTML/CSS/JS
+                        HTML/Tailwind/JS
                       </button>
                       <button
                         onClick={() => setActiveTabMap({ ...activeTabMap, [asset.id]: 'react-tailwind' })}
@@ -211,9 +228,10 @@ export default function PublicMarketplacePage() {
 
                     <button
                       onClick={() => {
-                        if (typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true') {
+                        const isUnlocked = isAdmin || (typeof window !== 'undefined' && (localStorage.getItem(`purchased_${asset.id}`) === 'true' || unlockedAssets.includes(asset.id)));
+                        if (isUnlocked) {
                           navigator.clipboard.writeText(sampleCode);
-                          alert("Code copied to clipboard successfully!");
+                          alert(t('marketplace.copy_success', "Code copied to clipboard successfully!"));
                         } else {
                           handleActionClick(asset.id, asset.name);
                         }
@@ -224,7 +242,7 @@ export default function PublicMarketplacePage() {
                         gap: '6px',
                         padding: '6px 14px',
                         borderRadius: '8px',
-                        background: 'rgba(255,255,255,0.02)',
+                        background: 'rgba(255, 255, 255, 0.02)',
                         border: '1px solid var(--border-glass)',
                         color: 'white',
                         fontWeight: 600,
@@ -232,83 +250,88 @@ export default function PublicMarketplacePage() {
                         cursor: 'pointer'
                       }}
                     >
-                      <Copy size={12} /> Copy Code
+                      <Copy size={12} /> {t('marketplace.copy_btn', 'Copy Code')}
                     </button>
                   </div>
 
                   {/* Code Box */}
-                  <div style={{ height: '200px', position: 'relative', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-glass)' }}>
-                    <textarea
-                      readOnly
-                      value={
-                        typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true'
-                          ? sampleCode
-                          : sampleCode.split('\n').slice(0, 5).join('\n') + '\n\n... [🔒 PURCHASE TO UNLOCK PRODUCTION CODE]'
-                      }
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        background: '#07080d',
-                        color: '#ff007f',
-                        border: 'none',
-                        fontFamily: 'monospace',
-                        fontSize: '11px',
-                        padding: '16px',
-                        resize: 'none',
-                        outline: 'none',
-                        filter: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'none' : 'blur(5.5px)',
-                        userSelect: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'auto' : 'none',
-                        pointerEvents: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'auto' : 'none',
-                        lineHeight: 1.6
-                      }}
-                    />
-
-                    {/* Locked Paywall Glass Layer */}
-                    {(typeof window === 'undefined' || localStorage.getItem(`purchased_${asset.id}`) !== 'true') && (
-                      <div
-                        style={{
-                          position: 'absolute',
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          background: 'rgba(7, 8, 13, 0.85)',
-                          backdropFilter: 'blur(8px)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: '20px',
-                          gap: '12px',
-                          zIndex: 10,
-                          textAlign: 'center'
-                        }}
-                      >
-                        <h4 style={{ fontSize: '15px', fontWeight: 800, color: 'white', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          🔒 Component Code Locked
-                        </h4>
-                        <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: 0, maxWidth: '280px', lineHeight: 1.4 }}>
-                          Purchase this single component codebase to copy and use it.
-                        </p>
-                        <button
-                          onClick={() => handleActionClick(asset.id, asset.name)}
+                  {(() => {
+                    const isUnlocked = isAdmin || (typeof window !== 'undefined' && (localStorage.getItem(`purchased_${asset.id}`) === 'true' || unlockedAssets.includes(asset.id)));
+                    return (
+                      <div style={{ height: '200px', position: 'relative', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-glass)' }}>
+                        <textarea
+                          readOnly
+                          value={
+                            isUnlocked
+                              ? sampleCode
+                              : sampleCode.split('\n').slice(0, 5).join('\n') + `\n\n... [🔒 ${t('marketplace.locked_textarea', 'PURCHASE TO UNLOCK PRODUCTION CODE')}]`
+                          }
                           style={{
-                            padding: '6px 14px',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                            width: '100%',
+                            height: '100%',
+                            background: '#07080d',
+                            color: '#ff007f',
                             border: 'none',
-                            color: 'white',
-                            fontWeight: 700,
+                            fontFamily: 'monospace',
                             fontSize: '11px',
-                            cursor: 'pointer',
-                            boxShadow: 'var(--shadow-neon)'
+                            padding: '16px',
+                            resize: 'none',
+                            outline: 'none',
+                            filter: isUnlocked ? 'none' : 'blur(5.5px)',
+                            userSelect: isUnlocked ? 'auto' : 'none',
+                            pointerEvents: isUnlocked ? 'auto' : 'none',
+                            lineHeight: 1.6
                           }}
-                        >
-                          Unlock Code Package $9.99
-                        </button>
+                        />
+
+                        {/* Locked Paywall Glass Layer */}
+                        {!isUnlocked && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              background: 'rgba(7, 8, 13, 0.85)',
+                              backdropFilter: 'blur(8px)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              padding: '20px',
+                              gap: '12px',
+                              zIndex: 10,
+                              textAlign: 'center'
+                            }}
+                          >
+                            <h4 style={{ fontSize: '15px', fontWeight: 800, color: 'white', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              🔒 {t('marketplace.locked_title', 'Component Code Locked')}
+                            </h4>
+                            <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: 0, maxWidth: '280px', lineHeight: 1.4 }}>
+                              {t('marketplace.locked_desc', 'Purchase this single component codebase to copy and use it.')}
+                            </p>
+                            <button
+                              onClick={() => handleActionClick(asset.id, asset.name)}
+                              style={{
+                                padding: '6px 14px',
+                                borderRadius: 'var(--radius-sm)',
+                                background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                                border: 'none',
+                                color: 'white',
+                                fontWeight: 700,
+                                fontSize: '11px',
+                                cursor: 'pointer',
+                                boxShadow: 'var(--shadow-neon)'
+                              }}
+                            >
+                              {t('marketplace.unlock_btn', 'Unlock Code Package $9.99')}
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
+                    );
+                  })()}
                 </div>
               </GlassCard>
             );

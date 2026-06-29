@@ -2,9 +2,11 @@
 
 import React, { useState } from 'react';
 import Navbar from '@/components/Navbar';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export default function HostingPublicPage() {
   const [isLoading, setIsLoading] = useState(true);
+  const { t } = useTranslation();
 
   return (
     <main 
@@ -17,6 +19,9 @@ export default function HostingPublicPage() {
         overflow: 'hidden'
       }}
     >
+      <title>{`${t('seo.title')} - ${t('navbar.hosting')}`}</title>
+      <meta name="description" content={t('seo.description')} />
+      <meta name="keywords" content={t('seo.keywords')} />
       <Navbar />
 
       <div style={{ position: 'relative', width: '100%', height: 'calc(100vh - 90px)' }}>
@@ -49,7 +54,7 @@ export default function HostingPublicPage() {
         )}
 
         <iframe 
-          src="/api/proxy-store" 
+          src="/api/proxy-store/" 
           style={{
             width: '100%',
             height: '100%',

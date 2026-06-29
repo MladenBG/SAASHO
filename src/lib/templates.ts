@@ -21,6 +21,8 @@ export interface BuilderInput {
   aboutText?: string;
   ctaText?: string;
   featureImagesJson?: string; // JSON list of customized showcase images
+  servicesTitle?: string;
+  servicesSubtitle?: string;
 }
 
 export interface GeneratedSite {
@@ -124,7 +126,7 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
   );
 
   const aboutImg = input.aboutImageUrl || (
-    input.niche === 'hairdresser' ? 'https://images.unsplash.com/photo-1521590832167-7bcbfea60f2d?q=80&w=600&auto=format&fit=crop' :
+    input.niche === 'hairdresser' ? 'https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=600&auto=format&fit=crop' :
     input.niche === 'car_dealership' ? 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?q=80&w=600&auto=format&fit=crop' :
     input.niche === 'restaurant' ? 'https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?q=80&w=600&auto=format&fit=crop' :
     input.niche === 'auto_mechanic' ? 'https://images.unsplash.com/photo-1517524206127-48bbd363f3d7?q=80&w=600&auto=format&fit=crop' :
@@ -151,6 +153,26 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     input.niche === 'auto_mechanic' ? `At ${input.name}, we are a team of certified master technicians dedicated to providing high-quality repair and maintenance services. From routine oil changes and brake alignments to complex engine diagnostics, we use state-of-the-art diagnostic equipment to ensure your vehicle gets the premium care it deserves.` :
     input.niche === 'perfumes' ? `Founded by passionate master perfumers, ${input.name} represents the pinnacle of luxury olfactory craftsmanship. We source rare, organic botanical extracts from around the world to blend perfumes that evoke emotion, capture memories, and outline your unique identity.` :
     `Subscribe to the ${input.name} newsletter and get full-length technical research guides delivered straight to your inbox weekly.`
+  );
+
+  const servicesTitle = input.servicesTitle || (
+    input.niche === 'hairdresser' ? 'Our Premium Services' :
+    input.niche === 'car_dealership' ? 'Featured Vehicle Showroom' :
+    input.niche === 'restaurant' ? 'Our Culinary Masterpieces' :
+    input.niche === 'blog' ? 'Latest Editorial Articles' :
+    input.niche === 'auto_mechanic' ? 'Our Mechanical Services' :
+    input.niche === 'perfumes' ? 'Our Signature Collection' :
+    'Our Services'
+  );
+
+  const servicesSubtitle = input.servicesSubtitle || (
+    input.niche === 'hairdresser' ? 'Treat yourself to a luxury styling experience tailored exclusively to you.' :
+    input.niche === 'car_dealership' ? 'Hand-picked, high-performance vehicles waiting for their next adventure.' :
+    input.niche === 'restaurant' ? 'Exquisite dishes created using local organic ingredients by our Michelin-starred chefs.' :
+    input.niche === 'blog' ? 'Educational content, technical breakdowns, and current industry trends.' :
+    input.niche === 'auto_mechanic' ? 'Certified auto maintenance and precision diagnostic repairs for all makes and models.' :
+    input.niche === 'perfumes' ? 'Hand-poured luxury scents, artisanal fragrances, and custom essential oils.' :
+    'Top-tier solutions crafted by our expert team of professionals.'
   );
 
   const commonHeader = `
@@ -563,8 +585,8 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     <section id="services" class="section">
       <div class="container">
         <div class="section-header">
-          <h2>Our Premium Services</h2>
-          <p>Treat yourself to a luxury styling experience tailored exclusively to you.</p>
+          <h2>${servicesTitle}</h2>
+          <p>${servicesSubtitle}</p>
         </div>
         <div class="grid grid-4">
           ${features.map((feat, i) => `
@@ -612,8 +634,8 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     <section id="services" class="section">
       <div class="container">
         <div class="section-header">
-          <h2>Featured Vehicle Showroom</h2>
-          <p>Hand-picked, high-performance vehicles waiting for their next adventure.</p>
+          <h2>${servicesTitle}</h2>
+          <p>${servicesSubtitle}</p>
         </div>
         <div class="grid grid-4">
           ${features.map((feat, i) => `
@@ -670,8 +692,8 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     <section id="services" class="section">
       <div class="container">
         <div class="section-header">
-          <h2>Our Culinary Masterpieces</h2>
-          <p>Exquisite dishes created using local organic ingredients by our Michelin-starred chefs.</p>
+          <h2>${servicesTitle}</h2>
+          <p>${servicesSubtitle}</p>
         </div>
         <div class="grid grid-4">
           ${features.map((feat, i) => `
@@ -724,8 +746,8 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     <section id="services" class="section">
       <div class="container">
         <div class="section-header">
-          <h2>Latest Editorial Articles</h2>
-          <p>Educational content, technical breakdowns, and current industry trends.</p>
+          <h2>${servicesTitle}</h2>
+          <p>${servicesSubtitle}</p>
         </div>
         <div class="grid grid-4">
           ${features.map((feat, i) => `
@@ -774,8 +796,8 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     <section id="services" class="section">
       <div class="container">
         <div class="section-header">
-          <h2>Our Mechanical Services</h2>
-          <p>Certified auto maintenance and precision diagnostic repairs for all makes and models.</p>
+          <h2>${servicesTitle}</h2>
+          <p>${servicesSubtitle}</p>
         </div>
         <div class="grid grid-4">
           ${features.map((feat, i) => `
@@ -824,8 +846,8 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
     <section id="services" class="section">
       <div class="container">
         <div class="section-header">
-          <h2>Our Signature Collection</h2>
-          <p>Hand-poured luxury scents, artisanal fragrances, and custom essential oils.</p>
+          <h2>${servicesTitle}</h2>
+          <p>${servicesSubtitle}</p>
         </div>
         <div class="grid grid-4">
           ${features.map((feat, i) => `
@@ -882,6 +904,15 @@ export function generateNicheSite(input: BuilderInput): GeneratedSite {
         <h2>Get in Touch</h2>
         <p>Drop us a line and our dedicated client services coordinator will get back to you shortly.</p>
       </div>
+      <!-- 
+        TIP: To connect this contact form to receive real emails:
+        1. Register for free at Web3Forms (https://web3forms.com) or Formspree (https://formspree.io) to get an API Access Key.
+        2. Change the form tag below to submit to their endpoint, e.g.:
+           <form action="https://api.web3forms.com/submit" method="POST" class="contact-form">
+             <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY_HERE">
+             ...
+        3. Or, if hosting on a server with PHP support, change the action to your custom mailer script.
+      -->
       <form class="contact-form" onsubmit="event.preventDefault(); alert('Message sent successfully!'); this.reset();">
         <div class="form-group">
           <label>Your Name</label>

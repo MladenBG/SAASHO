@@ -2,6 +2,7 @@ import React from 'react';
 import Sidebar from '@/components/Sidebar';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import SupportChatWidget from '@/components/SupportChatWidget';
 
 export default async function DashboardLayout({
   children,
@@ -10,15 +11,17 @@ export default async function DashboardLayout({
 }) {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('auth_session');
-  let isAdmin = false;
   
-  if (sessionCookie && sessionCookie.value) {
-    try {
-      const session = JSON.parse(sessionCookie.value);
-      isAdmin = session.role === 'admin';
-    } catch (e) {
-      // Ignore parse error
-    }
+  if (!sessionCookie || !sessionCookie.value) {
+    redirect('/login');
+  }
+
+  let isAdmin = false;
+  try {
+    const session = JSON.parse(sessionCookie.value);
+    isAdmin = session.role === 'admin';
+  } catch (e) {
+    redirect('/login');
   }
 
   return (
@@ -37,6 +40,9 @@ export default async function DashboardLayout({
       >
         {children}
       </main>
+
+      {/* Live Support Widget for Clients */}
+      {!isAdmin && <SupportChatWidget />}
     </div>
   );
 }

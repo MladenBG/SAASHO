@@ -2,11 +2,16 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import MeltingLogo from './MeltingLogo';
 import LogoutButton from './LogoutButton';
+import LanguageSelector from './LanguageSelector';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export default function Navbar() {
+  const pathname = usePathname();
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [windowWidth, setWindowWidth] = useState(1200);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -74,58 +79,64 @@ export default function Navbar() {
       {/* Desktop Menu links (Hidden on mobile) */}
       {!isMobile && (
         <nav style={{ display: 'flex', gap: '25px', alignItems: 'center' }}>
-          <a href="/#features" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Features</a>
-          <a href="/#templates" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Templates</a>
-          <Link href="/dashboard/builder" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Website Builder</Link>
-          <Link href="/hosting" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Hosting</Link>
-          <Link href="/hosting" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Pricing</Link>
-          <Link href="/marketplace" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Code Packages</Link>
-          <Link href="/contact" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>Contact</Link>
+          <a href="/#features" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>{t('navbar.features', 'Features')}</a>
+          <a href="/#templates" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>{t('navbar.templates', 'Templates')}</a>
+          <Link href="/builder" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>{t('navbar.builder', 'Website Builder')}</Link>
+          <Link href="/hosting" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>{t('navbar.hosting', 'Hosting')}</Link>
+          <Link href="/hosting" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>{t('navbar.pricing', 'Pricing')}</Link>
+          <Link href="/contact" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500, transition: 'var(--transition)' }}>{t('navbar.contact', 'Contact')}</Link>
         </nav>
       )}
 
       {/* Desktop Dashboard Actions CTA */}
       {!isMobile && (
         <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
-          <Link 
-            href="/dashboard" 
-            style={{
-              padding: '10px 20px',
-              borderRadius: 'var(--radius-md)',
-              background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-              color: 'white',
-              fontWeight: 600,
-              textDecoration: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              transition: 'var(--transition)',
-              boxShadow: 'var(--shadow-neon)',
-            }}
-          >
-            Go to Dashboard &rarr;
-          </Link>
+          {pathname !== '/hosting' && <LanguageSelector />}
+          {pathname !== '/hosting' && (
+            <Link 
+              href="/dashboard" 
+              style={{
+                padding: '10px 20px',
+                borderRadius: 'var(--radius-md)',
+                background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                color: 'white',
+                fontWeight: 600,
+                textDecoration: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                transition: 'var(--transition)',
+                boxShadow: 'var(--shadow-neon)',
+              }}
+            >
+              {t('navbar.dashboard', 'Go to Builder Dashboard')} &rarr;
+            </Link>
+          )}
           {isAuthenticated && <LogoutButton />}
         </div>
       )}
 
       {/* Mobile Hamburger Menu Toggle Trigger */}
       {isMobile && (
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'white',
-            cursor: 'pointer',
-            padding: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            outline: 'none'
-          }}
-        >
-          {isOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {pathname !== '/hosting' && <LanguageSelector />}
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label="Toggle menu"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'white',
+              cursor: 'pointer',
+              padding: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              outline: 'none'
+            }}
+          >
+            {isOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       )}
 
       {/* Dropdown Mobile Menu Overlay Slider */}
@@ -148,30 +159,31 @@ export default function Navbar() {
             zIndex: 999
           }}
         >
-          <a href="/#features" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Features</a>
-          <a href="/#templates" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Templates</a>
-          <Link href="/dashboard/builder" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Website Builder</Link>
-          <Link href="/hosting" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Hosting</Link>
-          <Link href="/hosting" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Pricing</Link>
-          <Link href="/marketplace" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Code Packages</Link>
-          <Link href="/contact" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>Contact</Link>
-          <Link 
-            href="/dashboard" 
-            onClick={() => setIsOpen(false)}
-            style={{
-              padding: '12px',
-              borderRadius: 'var(--radius-md)',
-              background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
-              color: 'white',
-              fontWeight: 700,
-              textDecoration: 'none',
-              textAlign: 'center',
-              boxShadow: 'var(--shadow-neon)',
-              marginTop: '10px'
-            }}
-          >
-            Go to Dashboard &rarr;
-          </Link>
+          <a href="/#features" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>{t('navbar.features', 'Features')}</a>
+          <a href="/#templates" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>{t('navbar.templates', 'Templates')}</a>
+          <Link href="/dashboard/builder" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>{t('navbar.builder', 'Website Builder')}</Link>
+          <Link href="/hosting" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>{t('navbar.hosting', 'Hosting')}</Link>
+          <Link href="/hosting" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>{t('navbar.pricing', 'Pricing')}</Link>
+          <Link href="/contact" onClick={() => setIsOpen(false)} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 600, fontSize: '16px' }}>{t('navbar.contact', 'Contact')}</Link>
+          {pathname !== '/hosting' && (
+            <Link 
+              href="/dashboard" 
+              onClick={() => setIsOpen(false)}
+              style={{
+                padding: '12px',
+                borderRadius: 'var(--radius-md)',
+                background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                color: 'white',
+                fontWeight: 700,
+                textDecoration: 'none',
+                textAlign: 'center',
+                boxShadow: 'var(--shadow-neon)',
+                marginTop: '10px'
+              }}
+            >
+              {t('navbar.dashboard', 'Go to Dashboard')} &rarr;
+            </Link>
+          )}
           {isAuthenticated && (
             <LogoutButton variant="admin" style={{ width: '100%', justifyContent: 'center', boxSizing: 'border-box' }} />
           )}

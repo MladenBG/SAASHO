@@ -25,6 +25,7 @@ import {
 export default function MarketplacePage() {
   const [userPlan, setUserPlan] = useState<'starter' | 'agency'>('starter');
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [backHover, setBackHover] = useState(false);
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -50,14 +51,17 @@ export default function MarketplacePage() {
         if (data.success && data.user) {
           setIsAuthenticated(true);
           setUserPlan(data.user.plan || 'starter');
+          setIsAdmin(data.user.role === 'admin');
         } else {
           setIsAuthenticated(false);
           setUserPlan('starter');
+          setIsAdmin(false);
         }
       } catch (e) {
         console.error('Error fetching plan:', e);
         setIsAuthenticated(false);
         setUserPlan('starter');
+        setIsAdmin(false);
       }
     };
     fetchPlan();
@@ -92,7 +96,7 @@ export default function MarketplacePage() {
 
     // Check if user has purchased this asset
     const purchasedKey = `purchased_${id}`;
-    const hasPurchased = localStorage.getItem(purchasedKey) === 'true';
+    const hasPurchased = isAdmin || localStorage.getItem(purchasedKey) === 'true';
 
     if (!hasPurchased) {
       setSelectedAssetName(id);
@@ -207,7 +211,7 @@ export default function MarketplacePage() {
           
           let codeToShow = '';
           if (activeTab === 'html-css-js') {
-            codeToShow = `/* === HTML === */\n${asset.htmlCode}\n\n/* === CSS === */\n${asset.cssCode}\n\n/* === JS === */\n${asset.jsCode}`;
+            codeToShow = `/* === HTML === */\n${asset.htmlCode}\n\n/* === JS === */\n${asset.jsCode}`;
           } else {
             codeToShow = asset.reactCode;
           }
@@ -249,7 +253,7 @@ export default function MarketplacePage() {
                 <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '6px' }}>
                   Live Component Canvas
                 </span>
-                <DynamicPreviewBox category={asset.category} index={idx} />
+                <DynamicPreviewBox category={asset.category} index={parseInt(asset.id.split('-').pop() || '1') - 1} />
               </div>
 
               {/* CODE AND TOGGLES SECTION */}
@@ -269,7 +273,7 @@ export default function MarketplacePage() {
                         cursor: 'pointer'
                       }}
                     >
-                      HTML/CSS/JS
+                      HTML/Tailwind/JS
                     </button>
                     <button
                       onClick={() => setActiveTabMap({ ...activeTabMap, [asset.id]: 'react-tailwind' })}
@@ -309,84 +313,89 @@ export default function MarketplacePage() {
                     {copiedId === asset.id ? 'Copied' : 'Copy Code'}
                   </button>
                 </div>
-
+ 
                 {/* TEXTAREA PREVIEW BLOCK */}
-                <div style={{ height: '220px', position: 'relative', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--border-glass)' }}>
-                  <textarea
-                    readOnly
-                    value={
-                      typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true'
-                        ? codeToShow
-                        : codeToShow.split('\n').slice(0, 5).join('\n') + `\n\n... [🔒 SOURCE CODE LOCKED - PURCHASE TO UNLOCK]`
-                    }
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      background: '#07080d',
-                      color: activeTab === 'react-tailwind' ? '#c0caf5' : '#ff007f',
-                      border: 'none',
-                      fontFamily: 'monospace',
-                      fontSize: '11px',
-                      padding: '16px',
-                      resize: 'none',
-                      outline: 'none',
-                      filter: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'none' : 'blur(6px)',
-                      userSelect: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'auto' : 'none',
-                      pointerEvents: typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true' ? 'auto' : 'none',
-                      lineHeight: 1.6
-                    }}
-                  />
-
-                  {/* Locked Paywall Glass Layer */}
-                  {(typeof window === 'undefined' || localStorage.getItem(`purchased_${asset.id}`) !== 'true') && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        background: 'rgba(7, 8, 13, 0.85)',
-                        backdropFilter: 'blur(8px)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '20px',
-                        gap: '12px',
-                        zIndex: 10,
-                        textAlign: 'center'
-                      }}
-                    >
-                      <h4 style={{ fontSize: '15px', fontWeight: 800, color: 'white', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        🔒 Component Code Locked
-                      </h4>
-                      <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: 0, maxWidth: '280px', lineHeight: 1.4 }}>
-                        Purchase this single component codebase to copy and use it.
-                      </p>
-                      
-                      <button
-                        onClick={() => handleBuyAsset(asset.id, asset.name)}
+                {(() => {
+                  const isUnlocked = isAdmin || (typeof window !== 'undefined' && localStorage.getItem(`purchased_${asset.id}`) === 'true');
+                  return (
+                    <div style={{ height: '220px', position: 'relative', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--border-glass)' }}>
+                      <textarea
+                        readOnly
+                        value={
+                          isUnlocked
+                            ? codeToShow
+                            : codeToShow.split('\n').slice(0, 5).join('\n') + `\n\n... [🔒 SOURCE CODE LOCKED - PURCHASE TO UNLOCK]`
+                        }
                         style={{
-                          padding: '8px 16px',
-                          borderRadius: 'var(--radius-sm)',
-                          background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                          width: '100%',
+                          height: '100%',
+                          background: '#07080d',
+                          color: activeTab === 'react-tailwind' ? '#c0caf5' : '#ff007f',
                           border: 'none',
-                          color: 'white',
-                          fontWeight: 700,
+                          fontFamily: 'monospace',
                           fontSize: '11px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          boxShadow: 'var(--shadow-neon)'
+                          padding: '16px',
+                          resize: 'none',
+                          outline: 'none',
+                          filter: isUnlocked ? 'none' : 'blur(6px)',
+                          userSelect: isUnlocked ? 'auto' : 'none',
+                          pointerEvents: isUnlocked ? 'auto' : 'none',
+                          lineHeight: 1.6
                         }}
-                      >
-                        <ShoppingCart size={12} /> Buy Component $9.99
-                      </button>
+                      />
+
+                      {/* Locked Paywall Glass Layer */}
+                      {!isUnlocked && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            background: 'rgba(7, 8, 13, 0.85)',
+                            backdropFilter: 'blur(8px)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '20px',
+                            gap: '12px',
+                            zIndex: 10,
+                            textAlign: 'center'
+                          }}
+                        >
+                          <h4 style={{ fontSize: '15px', fontWeight: 800, color: 'white', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            🔒 Component Code Locked
+                          </h4>
+                          <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: 0, maxWidth: '280px', lineHeight: 1.4 }}>
+                            Purchase this single component codebase to copy and use it.
+                          </p>
+                          
+                          <button
+                            onClick={() => handleBuyAsset(asset.id, asset.name)}
+                            style={{
+                              padding: '8px 16px',
+                              borderRadius: 'var(--radius-sm)',
+                              background: 'linear-gradient(135deg, var(--primary), var(--secondary))',
+                              border: 'none',
+                              color: 'white',
+                              fontWeight: 700,
+                              fontSize: '11px',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              boxShadow: 'var(--shadow-neon)'
+                            }}
+                          >
+                            <ShoppingCart size={12} /> Buy Component $9.99
+                          </button>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  );
+                })()}
               </div>
             </GlassCard>
           );

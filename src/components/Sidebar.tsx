@@ -24,11 +24,11 @@ export default function Sidebar({ isAdmin = false }: SidebarProps) {
   const [backHover, setBackHover] = useState(false);
 
   const menuItems = [
-    { name: 'Overview', path: '/dashboard', icon: LayoutDashboard },
-    { name: 'Website Builder', path: '/dashboard/builder', icon: Wrench },
-    { name: 'SSL Certificates', path: '/dashboard/domains', icon: Lock },
-    { name: 'Code Packages', path: '/dashboard/marketplace', icon: Package },
-    { name: 'Support Inbox', path: '/dashboard/chat', icon: MessageSquare },
+    ...(isAdmin ? [
+      { name: 'Overview', path: '/admin', icon: LayoutDashboard },
+      { name: 'Code Packages', path: '/dashboard/marketplace', icon: Package }
+    ] : []),
+    { name: 'Website Builder', path: '/builder', icon: Wrench },
   ];
 
   return (
@@ -72,30 +72,6 @@ export default function Sidebar({ isAdmin = false }: SidebarProps) {
 
       {/* Nav Menu items */}
       <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
-        {isAdmin && (
-          <Link
-            href="/admin"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              padding: '12px 16px',
-              borderRadius: 'var(--radius-md)',
-              color: 'white',
-              background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(245, 158, 11, 0.15))',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              textDecoration: 'none',
-              fontWeight: 700,
-              fontSize: '15px',
-              transition: 'var(--transition)',
-              marginBottom: '10px',
-              boxShadow: '0 0 15px rgba(239, 68, 68, 0.15)'
-            }}
-          >
-            <ShieldAlert size={18} style={{ color: '#ef4444' }} />
-            ADMIN PORTAL
-          </Link>
-        )}
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.path;

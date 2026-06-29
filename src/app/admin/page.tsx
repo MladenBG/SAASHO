@@ -3,9 +3,7 @@ import { query } from '@/lib/db';
 import GlassCard from '@/components/GlassCard';
 import Link from 'next/link';
 import AdminChatPanel from '@/components/AdminChatPanel';
-import FulfillmentQueue from '@/components/FulfillmentQueue';
 import ClientManager from '@/components/ClientManager';
-import AdminServerFleet from '@/components/AdminServerFleet';
 import LogoutButton from '@/components/LogoutButton';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -107,18 +105,11 @@ export default async function AdminPortal() {
     );
   }
   let websitesCount = 0;
-  let domainsCount = 0;
-  let serversCount = 0;
   let chatThreadsCount = 0;
 
   let recentWebsites: any[] = [];
-  let recentServers: any[] = [];
   let chatThreads: any[] = [];
   let salesData: any[] = [];
-
-  let pendingServers: any[] = [];
-  let pendingDomains: any[] = [];
-  let pendingSsls: any[] = [];
   let clientsData: any[] = [];
 
   try {
@@ -146,8 +137,7 @@ export default async function AdminPortal() {
         u.status, 
         u.created_at,
         (SELECT COUNT(*) FROM websites w WHERE w.user_id = u.id) as websites_count,
-        (SELECT COUNT(*) FROM servers s WHERE s.user_id = u.id) as servers_count,
-        (SELECT COUNT(*) FROM ssl_purchases s WHERE s.user_id = u.id) as domains_count
+        (SELECT COUNT(*) FROM sales s WHERE s.user_id = u.id AND s.item_type = 'code_package') as servers_count
       FROM users u
       WHERE u.role != 'admin'
       ORDER BY u.id DESC
@@ -159,18 +149,7 @@ export default async function AdminPortal() {
     recentWebsites = webRes.rows;
     websitesCount = webRes.rows.length;
 
-    // 2. Fetch SSL certificates
-    const domRes = await query('SELECT * FROM ssl_purchases');
-    domainsCount = domRes.rows.length;
-
-    // 3. Fetch servers
-    const srvRes = await query('SELECT * FROM servers ORDER BY id DESC');
-    recentServers = srvRes.rows;
-    serversCount = srvRes.rows.length;
-    // Filter pending servers
-    pendingServers = srvRes.rows.filter((s: any) => s.status === 'pending_manual');
-
-    // 4. Fetch chat threads
+    // 3. Fetch chat threads
     const chatRes = await query(
       `SELECT DISTINCT ON (session_id) session_id, message, sender, created_at 
        FROM support_chats 
@@ -182,40 +161,6 @@ export default async function AdminPortal() {
     // 5. Fetch sales data
     const salesRes = await query('SELECT * FROM sales ORDER BY id ASC');
     salesData = salesRes.rows;
-
-    // Fetch pending domains
-    // Verify domain_purchases table exists and query pending
-    await query(`
-      CREATE TABLE IF NOT EXISTS domain_purchases (
-        id SERIAL PRIMARY KEY,
-        user_id INTEGER,
-        domain_name VARCHAR(255) NOT NULL,
-        cost DECIMAL(10, 2),
-        purchase_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        expires_at TIMESTAMP,
-        status VARCHAR(50) DEFAULT 'active'
-      )
-    `);
-    const pendDomRes = await query("SELECT * FROM domain_purchases WHERE status = 'pending_manual' ORDER BY id DESC");
-    pendingDomains = pendDomRes.rows;
-
-    // Fetch pending SSL certificates
-    await query(`
-      CREATE TABLE IF NOT EXISTS ssl_purchases (
-        id SERIAL PRIMARY KEY,
-        domain_name VARCHAR(255) NOT NULL,
-        order_id VARCHAR(100),
-        product_id INT,
-        csr_code TEXT,
-        private_key TEXT,
-        dcv_method VARCHAR(50),
-        status VARCHAR(50) DEFAULT 'pending',
-        certificate_crt TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-    const pendSslRes = await query("SELECT * FROM ssl_purchases WHERE status = 'pending_manual' ORDER BY id DESC");
-    pendingSsls = pendSslRes.rows;
 
   } catch (error) {
     console.error('Error fetching admin data:', error);
@@ -319,7 +264,7 @@ export default async function AdminPortal() {
       <div 
         style={{ 
           display: 'grid', 
-          gridTemplateColumns: 'repeat(4, 1fr)', 
+          gridTemplateColumns: 'repeat(2, 1fr)', 
           gap: '24px',
           marginBottom: '40px' 
         }}
@@ -332,28 +277,6 @@ export default async function AdminPortal() {
           <div style={{ fontSize: '36px', fontWeight: 800, color: 'white' }}>{websitesCount}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '12px', fontSize: '12px', color: '#10b981' }}>
             <Activity size={12} /> 100% Core Hypervisor Online
-          </div>
-        </GlassCard>
-
-        <GlassCard glow glowColor="cyan" style={{ padding: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-            <span style={{ color: '#94a3b8', fontSize: '14px', fontWeight: 600 }}>SSL Certificates</span>
-            <Lock size={20} style={{ color: '#06b6d4' }} />
-          </div>
-          <div style={{ fontSize: '36px', fontWeight: 800, color: 'white' }}>{domainsCount}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '12px', fontSize: '12px', color: '#10b981' }}>
-            <CheckCircle size={12} /> SecureTrust Partner APIs Active
-          </div>
-        </GlassCard>
-
-        <GlassCard glow glowColor="pink" style={{ padding: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-            <span style={{ color: '#94a3b8', fontSize: '14px', fontWeight: 600 }}>Virtual VPS Nodes</span>
-            <Server size={20} style={{ color: '#ec4899' }} />
-          </div>
-          <div style={{ fontSize: '36px', fontWeight: 800, color: 'white' }}>{serversCount}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '12px', fontSize: '12px', color: '#94a3b8' }}>
-            <Cpu size={12} /> Nebula Cloud vCPU Node Simulator
           </div>
         </GlassCard>
 
@@ -372,9 +295,57 @@ export default async function AdminPortal() {
       {/* Main Grid Sections */}
       <div style={{ display: 'grid', gridTemplateColumns: '8fr 4fr', gap: '30px' }}>
         
-        {/* Left Side: System Metrics, Deployed Sites & Server Fleet */}
+        {/* Left Side: System Metrics, Sales Trajectory & Deployed Sites */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
           
+          {/* Glowing SVG Area Chart */}
+          <GlassCard style={{ padding: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <div>
+                <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <TrendingUp size={18} style={{ color: 'var(--secondary, #ec4899)' }} /> Sales Trajectory
+                </h3>
+                <p style={{ color: '#94a3b8', fontSize: '13px', marginTop: '2px' }}>Real-time invoice captures linked directly to billing operations.</p>
+              </div>
+              <span style={{ padding: '4px 12px', background: 'rgba(236,72,153,0.1)', border: '1px solid rgba(236,72,153,0.3)', color: '#ec4899', fontSize: '12px', fontWeight: 600, borderRadius: '50px' }}>Weekly Metrics</span>
+            </div>
+
+            <div style={{ position: 'relative', width: '100%', height: '240px', marginTop: '15px' }}>
+              <svg viewBox="0 0 500 100" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
+                <defs>
+                  <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#ec4899" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="#ec4899" stopOpacity="0" />
+                  </linearGradient>
+                  <linearGradient id="strokeGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#8b5cf6" />
+                    <stop offset="100%" stopColor="#ec4899" />
+                  </linearGradient>
+                </defs>
+                <line x1="10" y1="10" x2="500" y2="10" stroke="rgba(255,255,255,0.02)" strokeWidth="1" />
+                <line x1="10" y1="40" x2="500" y2="40" stroke="rgba(255,255,255,0.02)" strokeWidth="1" />
+                <line x1="10" y1="70" x2="500" y2="70" stroke="rgba(255,255,255,0.02)" strokeWidth="1" />
+                <line x1="10" y1="100" x2="500" y2="100" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
+
+                <polygon points="10,90 80,75 150,82 220,55 290,65 360,40 430,30 500,10 500,100 10,100" fill="url(#areaGrad)" />
+                <polyline points="10,90 80,75 150,82 220,55 290,65 360,40 430,30 500,10" fill="none" stroke="url(#strokeGrad)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                
+                <circle cx="500" cy="10" r="5" fill="#ec4899" stroke="white" strokeWidth="1.5" style={{ filter: 'drop-shadow(0 0 6px #ec4899)' }} />
+                <circle cx="360" cy="40" r="4" fill="#8b5cf6" style={{ filter: 'drop-shadow(0 0 4px #8b5cf6)' }} />
+              </svg>
+            </div>
+            
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', fontSize: '11px', marginTop: '10px', padding: '0 10px' }}>
+              <span>Mon</span>
+              <span>Tue</span>
+              <span>Wed</span>
+              <span>Thu</span>
+              <span>Fri</span>
+              <span>Sat</span>
+              <span>Sun (Today)</span>
+            </div>
+          </GlassCard>
+
           {/* Deployed client sites */}
           <GlassCard style={{ padding: '30px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
@@ -390,7 +361,6 @@ export default async function AdminPortal() {
                   <th style={{ padding: '12px 10px' }}>Client Website</th>
                   <th style={{ padding: '12px 10px' }}>Niche Template</th>
                   <th style={{ padding: '12px 10px' }}>Subdomain URL</th>
-                  <th style={{ padding: '12px 10px' }}>Custom Domain</th>
                   <th style={{ padding: '12px 10px' }}>Status</th>
                 </tr>
               </thead>
@@ -400,12 +370,10 @@ export default async function AdminPortal() {
                     <td style={{ padding: '16px 10px', color: 'white', fontWeight: 600 }}>{site.name}</td>
                     <td style={{ padding: '16px 10px', textTransform: 'capitalize' }}>{site.niche.replace('_', ' ')}</td>
                     <td style={{ padding: '16px 10px', color: '#06b6d4' }}>{site.subdomain}.webcraft.io</td>
-                    <td style={{ padding: '16px 10px', color: site.custom_domain ? '#a78bfa' : '#64748b' }}>
-                      {site.custom_domain || 'None (subdomain only)'}
-                    </td>
                     <td style={{ padding: '16px 10px' }}>
                       <span 
                         style={{
+                          display: 'inline-block',
                           padding: '3px 10px',
                           borderRadius: '50px',
                           fontSize: '11px',
@@ -423,22 +391,11 @@ export default async function AdminPortal() {
             </table>
           </GlassCard>
 
-          {/* Infrastructure VPS Server Fleet */}
-          <GlassCard style={{ padding: '30px' }}>
-            <AdminServerFleet initialServers={recentServers} />
-          </GlassCard>
         </div>
 
         {/* Right Side: Support Chat Queue */}
         <AdminChatPanel />
       </div>
-
-      {/* Manual Fulfillment queue */}
-      <FulfillmentQueue 
-        initialServers={pendingServers}
-        initialDomains={pendingDomains}
-        initialSsls={pendingSsls}
-      />
 
       {/* Client Account Management Panel */}
       <ClientManager initialClients={clientsData} />
