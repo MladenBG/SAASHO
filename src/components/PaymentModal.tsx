@@ -427,18 +427,18 @@ export default function PaymentModal({
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>First Name</label>
-                      <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="Alpha" />
+                      <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="John" />
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>Last Name</label>
-                      <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="Client" />
+                      <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="Smith" />
                     </div>
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>Email Address</label>
-                      <input type="email" value={email} onChange={e => setEmail(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="client@test.com" />
+                      <input type="email" value={email} onChange={e => setEmail(e.target.value)} required style={{ padding: '8px 12px', background: '#0b0c15', border: '1px solid var(--border-glass)', borderRadius: '6px', color: 'white', fontSize: '12px', outline: 'none' }} placeholder="yourmail@hotmail.com" />
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>Password</label>
